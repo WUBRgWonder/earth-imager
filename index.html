@@ -123,7 +123,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 .pane a{color:var(--acc)}
 #tog{display:none}
 @media(max-width:720px){
-  #panel{top:auto;left:0;right:0;bottom:0;width:auto;height:64vh;border-radius:20px 20px 0 0;border-width:1px 0 0;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+  #panel{top:auto;left:0;right:0;bottom:0;width:auto;height:56vh;border-radius:20px 20px 0 0;border-width:1px 0 0;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
   #panel.closed{transform:translateY(calc(100% - 70px - env(safe-area-inset-bottom)))}
   #tog{display:block;height:22px;width:100%;flex:none;background:none;border:0;padding:0;touch-action:none}
   #tog::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:8px auto 0}
@@ -244,7 +244,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 #card p{margin:6px 0 0;font-size:14px;color:#c9d3e8}
 .maplibregl-ctrl-attrib{background:rgba(0,0,0,.5)!important;color:#aab!important;font-size:10px}
 .maplibregl-ctrl-attrib a{color:#cde!important}
-@media(max-width:720px){#hud{display:none}#card{top:calc(62px + env(safe-area-inset-top));left:8px;right:8px;max-width:none;padding:10px 14px;pointer-events:auto}#card h3{font-size:17px}#card p{font-size:13px;margin-top:3px}
+@media(max-width:720px){#hud{display:none}#card{top:auto;bottom:calc(80px + env(safe-area-inset-bottom));left:8px;right:8px;max-width:none;padding:10px 14px;pointer-events:auto;transform:translateY(8px)}#card.show{transform:none}#card h3{font-size:17px}#card p{font-size:13px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group,.maplibregl-ctrl-scale{display:none}
   .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:calc(74px + env(safe-area-inset-bottom))}}
 </style>
@@ -467,8 +467,8 @@ function fly(i){
   peek();cur=i;const s=SPOTS[i];spin=false;$('spin').classList.remove('on');
   if(BASES.find(b=>b.id===base).max<12){setBase('esri');document.querySelector('#bases input[value=esri]').checked=true}
   map.flyTo({center:[s[3],s[2]],zoom:s[4],pitch:s[4]>12?50:30,bearing:(i*37)%60-30,duration:6000,curve:1.6,essential:true});
-  $('cCat').textContent=s[1];$('cT').textContent=s[0];$('cD').textContent=s[5]+`  (${s[2].toFixed(3)}°, ${s[3].toFixed(3)}°)`;
-  $('card').classList.add('show');clearTimeout(cardT);cardT=setTimeout(()=>$('card').classList.remove('show'),12000);
+  $('cCat').textContent=s[1];$('cT').textContent=s[0];$('cD').textContent=s[5]+(mob()?'':`  (${s[2].toFixed(3)}°, ${s[3].toFixed(3)}°)`);
+  $('card').classList.add('show');clearTimeout(cardT);cardT=setTimeout(()=>$('card').classList.remove('show'),mob()?6000:12000);
   for(const b of document.querySelectorAll('.spot'))b.classList.toggle('on',+b.dataset.i===i);
 }
 const next=d=>{const v=vis();const k=v.indexOf(cur);fly(v[(k+d+v.length)%v.length])};
@@ -481,7 +481,7 @@ drawCats();drawSpots();
 const ready=new Promise(r=>map.once('load',r));
 const stopSpin=()=>{spin=false;$('spin').classList.remove('on')};
 const pickBase=id=>{document.querySelector(`#bases input[value=${id}]`).checked=true;setBase(id)};
-function showCard(c,t,d,ms=12000){$('cCat').textContent=c;$('cT').textContent=t;$('cD').textContent=d;$('card').classList.add('show');clearTimeout(cardT);if(ms)cardT=setTimeout(()=>$('card').classList.remove('show'),ms)}
+function showCard(c,t,d,ms=12000){if(mob())ms=Math.min(ms||6000,6000);$('cCat').textContent=c;$('cT').textContent=t;$('cD').textContent=d;$('card').classList.add('show');clearTimeout(cardT);if(ms)cardT=setTimeout(()=>$('card').classList.remove('show'),ms)}
 
 /* ---------- Compare: Esri Wayback time machine ---------- */
 let WB=[],map2=null,cmp=false;
