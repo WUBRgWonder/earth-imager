@@ -100,12 +100,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 #card.show{opacity:1;transform:none;pointer-events:auto}
 #card h3{margin:0 0 3px;font-size:18px;line-height:1.15}
 #card p{margin:0;font-size:14px;color:#c9d3e8}
-#month{position:fixed;z-index:4;left:calc(50% - 181px);top:42%;transform:translate(-50%,-50%);font-size:clamp(40px,9vw,84px);font-weight:700;color:rgba(255,255,255,.9);text-shadow:0 2px 20px #000;pointer-events:none;opacity:0;transition:opacity .3s}
+#month{position:fixed;z-index:4;left:calc(50% - 181px);top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);padding:6px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:clamp(20px,3.4vw,30px);font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none;opacity:0;transition:opacity .3s}
 #month.show{opacity:1}
 .ol-attribution{display:none}
 .ol-zoom{top:auto;bottom:16px;left:auto;right:378px}
 .ol-zoom button{width:38px!important;height:38px!important;border-radius:10px!important;background:var(--panel)!important;color:var(--ink)!important;font-size:20px!important}
-@media(max-width:720px){#month{left:50%;top:38%}#card{left:8px;right:8px;max-width:none;bottom:calc(136px + env(safe-area-inset-bottom))}.ol-zoom{display:none}}
+@media(max-width:720px){#month{left:50%;top:calc(104px + env(safe-area-inset-top))}#card{left:8px;right:8px;max-width:none;bottom:calc(136px + env(safe-area-inset-bottom))}.ol-zoom{display:none}}
 </style>
 <div id="card"><h3 id="cT"></h3><p id="cD"></p></div>
 <div id="month"></div>
@@ -130,7 +130,7 @@ const yday=new Date();yday.setDate(yday.getDate()-1);
 const LAYERS={
  today:{n:'Today',d:'True color from NOAA-20 for the chosen day. Dark areas are polar night.',id:'VIIRS_NOAA20_CorrectedReflectance_TrueColor',tms:'250m',ext:'jpg',dated:1,min:'2022-01-14'},
  night:{n:'Night',d:'VIIRS Day/Night Band: the polar night lit by moonlight, auroras and towns.',id:'VIIRS_NOAA20_DayNightBand',tms:'1km',ext:'png',dated:1,min:'2022-01-01'},
- ice:{n:'Sea ice',d:'AMSR2 microwave sea ice concentration. Sees through clouds and darkness. Press Play to watch a full year.',id:'AMSRU2_Sea_Ice_Concentration_12km',tms:'1km',ext:'png',dated:1,min:'2013-05-14',max:'2025-09-01',over:1},
+ ice:{n:'Sea ice',d:'AMSR2 microwave sea ice concentration. Sees through clouds and darkness. White is solid pack ice; colors show looser, broken ice. Press Play to watch a full year.',id:'AMSRU2_Sea_Ice_Concentration_12km',tms:'1km',ext:'png',dated:1,min:'2013-05-14',max:'2025-09-01',over:1},
  relief:{n:'Relief',d:'NASA Blue Marble with shaded relief and the ocean floor.',id:'BlueMarble_ShadedRelief_Bathymetry',tms:'500m',ext:'jpg'},
  flow:{n:'Ice flow',d:'MEaSUREs ice velocity: how fast the ice sheet slides toward the sea. Bright streams move kilometers a year.',idN:'MEaSUREs_Ice_Velocity_Greenland',idS:'MEaSUREs_Ice_Velocity_Antarctica',tN:'2008-12-01',tS:'1996-01-01',tms:'500m',ext:'png',over:1}
 };
