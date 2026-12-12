@@ -138,7 +138,7 @@ const earth=new THREE.Mesh(new THREE.SphereGeometry(1,128,64),new THREE.ShaderMa
   vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vN=normalize(position);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
   fragmentShader:`uniform sampler2D day;uniform sampler2D night;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vV;
    void main(){float d=dot(vN,sun);float k=smoothstep(-.12,.18,d);
-   vec3 dc=texture2D(day,vUv).rgb*(.18+.95*max(d,0.));vec3 nc=pow(texture2D(night,vUv).rgb,vec3(1.4))*1.6+vec3(.01,.015,.03);
+   vec3 dc=texture2D(day,vUv).rgb*(.18+.95*max(d,0.));vec3 nc=pow(texture2D(night,vUv).rgb,vec3(1.4))*1.6+texture2D(day,vUv).rgb*.07+vec3(.006,.01,.02);
    vec3 col=mix(nc,dc,k);gl_FragColor=vec4(col,1.);}`}));
 scene.add(earth);
 const atmo=new THREE.Mesh(new THREE.SphereGeometry(1.035,96,48),new THREE.ShaderMaterial({uniforms:{sun:U.sun},side:THREE.BackSide,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,
