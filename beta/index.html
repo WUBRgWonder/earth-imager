@@ -150,6 +150,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 details.about{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 details.about summary{cursor:pointer;color:var(--dim);font-size:14px;min-height:36px;display:flex;align-items:center}
 details.about p{font-size:13px}
+#cats,.chips{scrollbar-width:none}#cats::-webkit-scrollbar,.chips::-webkit-scrollbar,#tabs::-webkit-scrollbar{display:none}
 #tabs{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
 @media(min-width:721px){#panel.closed{bottom:auto}#panel.closed .pane{display:none}#panel.closed #tabs{border-bottom:0}#panel.closed #tabs button[aria-selected=true]{border-color:transparent;color:var(--dim)}}
 </style>
@@ -458,7 +459,9 @@ $('tabs').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;
   {const was=b0===p&&!$('panel').classList.contains('closed');sheet(!was)}b0=p;});
 let b0='layers';
 const mob=()=>innerWidth<=720;
-function sheet(open){$('panel').classList.toggle('closed',!open)}
+function sheet(open){$('panel').classList.toggle('closed',!open);mpad()}
+function mpad(){try{map.easeTo({padding:{right:!mob()&&!$('panel').classList.contains('closed')?372:0,bottom:mob()?70:0,top:0,left:0},duration:400})}catch(e){}}
+addEventListener('resize',mpad);map.once('load',mpad);
 function peek(){if(mob())sheet(false)}
 if(mob())sheet(false);
 {let y0=null,moved=false;const t=$('tog');
