@@ -184,7 +184,7 @@ function build(){
   if(map)map.setTarget(null);
   $('map').innerHTML='';
   map=new ol.Map({target:'map',layers:[base,top,coastL,pinL],view,controls:ol.control.defaults.defaults({attribution:false,rotate:false}),interactions:ol.interaction.defaults.defaults({altShiftDragRotate:false,pinchRotate:false})});
-  view.fit(P.fit,{size:map.getSize()||[innerWidth,innerHeight],padding:mob()?[60,10,140,10]:[70,380,20,20]});
+  view.fit(mob()?P.fit.map(v=>v*.78):P.fit,{size:map.getSize()||[innerWidth,innerHeight],padding:mob()?[60,10,140,10]:[70,380,20,20]});
   map.on('singleclick',e=>{const f=map.forEachFeatureAtPixel(e.pixel,x=>x,{hitTolerance:10});if(f)openPlace(f.get('i'));else{$('card').classList.remove('show');if(mob())sheet(false)}});
   map.on('pointermove',e=>{if(!e.dragging)map.getTargetElement().style.cursor=map.hasFeatureAtPixel(e.pixel,{hitTolerance:10})?'pointer':''});
   map.on('movestart',()=>{if(mob())sheet(false)});
