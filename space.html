@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -52,6 +53,24 @@ button{cursor:pointer}
 #big .x,#gal .x{flex:none}
 #gal .x{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);font-size:22px;color:var(--ink)}
 #big>.x{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);font-size:22px}
+
+.sc i.sun{background:radial-gradient(circle,#ffe08a,#ff9b2e);box-shadow:0 0 10px #ff9b2e}
+.sc.lv:hover{border-color:#ffb547}
+#live{position:fixed;inset:0;z-index:60;background:#000;display:none;flex-direction:column}
+#live.on{display:flex}
+#live .gt{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 6px}
+#live .gt b{flex:1;font-size:19px;line-height:1.15}#live .gt small{display:block;color:var(--dim);font-weight:400;font-size:13px}
+#live .x{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);font-size:22px;color:var(--ink)}
+.lchips{display:flex;gap:6px;overflow-x:auto;padding:4px 14px;scrollbar-width:none}
+.lchips button{flex:none;min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:13px;font-weight:500}
+.lchips button.on{background:#ffb547;color:#1a0f00;border-color:#ffb547}
+.lstage{flex:1;min-height:0;display:grid;place-items:center;padding:8px;position:relative}
+.lstage img,.lstage video{position:absolute;inset:0;margin:auto;max-width:calc(100% - 16px);max-height:calc(100% - 16px);object-fit:contain;border-radius:8px}
+.lstage .ld{color:var(--dim)}
+.lctl{display:flex;gap:8px;align-items:center;padding:0 14px}
+.lctl input{flex:1;accent-color:#ffb547}.lctl span{font-size:13px;color:var(--dim);min-width:110px;font-variant-numeric:tabular-nums}
+.lctl button{min-height:40px;padding:0 13px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-weight:500}
+.lcap{margin:8px 14px calc(14px + env(safe-area-inset-bottom));font-size:13px;color:#c9d3e8}
 </style>
 </head>
 <body>
@@ -60,6 +79,8 @@ button{cursor:pointer}
 <style>
 #load{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#000;transition:opacity .6s}
 #load.done{opacity:0;pointer-events:none}
+#load.mini{inset:auto;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px);pointer-events:none;z-index:8}
+#load.mini b{font-size:14px;margin:0}#load.mini span{font-size:12px}#load.mini i{width:160px;margin-top:8px}
 #load div{text-align:center}
 #load b{display:block;font-size:22px;margin-bottom:6px}
 #load span{color:var(--dim);font-size:14px}
@@ -120,6 +141,11 @@ button{cursor:pointer}
     <div class="sec"><h2>View</h2><div class="seg" id="views"><button data-r="2.3">Low orbit</button><button data-r="4.6" class="on">Earth</button><button data-r="13">Geostationary</button></div></div>
     <div class="sec"><h2>Time</h2><div class="seg" id="warp"><button data-w="1" class="on">Live</button><button data-w="60">60×</button><button data-w="600">600×</button></div></div>
     <div class="sec"><h2>Find a satellite</h2><div class="srch"><input id="q" placeholder="ISS, Hubble, Starlink-1234…" autocomplete="off" aria-label="Search satellites"><div id="sug"></div></div></div>
+    <div class="sec"><h2>Live from space</h2><div id="liveL">
+      <button class="sc lv" data-v="now"><i class="sun"></i><span><b>The Sun right now</b><small>NASA SDO, updated about every 15 minutes</small></span><em>Live</em></button>
+      <button class="sc lv" data-v="day"><i class="sun"></i><span><b>The Sun, last 48 hours</b><small>Time-lapse of flares and spinning sunspots</small></span><em>Video</em></button>
+      <button class="sc lv" data-v="cme"><i class="sun"></i><span><b>Solar storms leaving the Sun</b><small>SOHO coronagraph, last day</small></span><em>Loop</em></button>
+    </div></div>
     <div class="sec"><h2>Telescopes looking out</h2><div id="scopes"></div></div>
     <div class="sec"><h2>Where they orbit</h2><div class="shells" id="shells"></div></div>
     <div class="sec"><p class="note">Positions are computed live in your browser with the SGP4 model from CelesTrak's active satellite catalog. Earth imagery: NASA Blue Marble and Black Marble. Sizes are not to scale.</p></div>
@@ -139,6 +165,8 @@ button{cursor:pointer}
 <div id="card"><button class="x" id="cx" aria-label="Close">×</button><small id="cK"></small><h3 id="cN"></h3><p id="cW" class="cw" hidden></p><dl id="cS"></dl><button class="gbtn" id="cG" hidden>See what it sees</button></div>
 
 <div id="gal" role="dialog" aria-label="Telescope images"><div class="gt"><b id="gT"></b><button class="x" id="gX" aria-label="Close">×</button></div><div class="gg" id="gG"></div></div>
+<div id="live" role="dialog" aria-label="Live from space"><div class="gt"><b id="lT"></b><button class="x" id="lX" aria-label="Close">×</button></div>
+  <div class="lchips" id="lC"></div><div class="lstage" id="lS"></div><div class="lctl" id="lK"></div><p class="lcap" id="lP"></p></div>
 <div id="big" role="dialog" aria-label="Image"><button class="x" id="bX" aria-label="Close">×</button><div class="bi"><img id="bImg" alt=""></div><div class="bt"><b id="bT"></b><p id="bD"></p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
@@ -166,8 +194,12 @@ const wms=(l,t)=>`https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERV
 const tl=new THREE.TextureLoader();tl.setCrossOrigin('anonymous');
 const blank=new THREE.DataTexture(new Uint8Array([8,10,20,255]),1,1);blank.needsUpdate=true;
 const U={day:{value:blank},night:{value:blank},sun:{value:new THREE.Vector3(1,0,0)}};
-tl.load(wms('BlueMarble_NextGeneration'),t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;U.day.value=t});
-tl.load(wms('VIIRS_Black_Marble','2016-01-01'),t=>{t.colorSpace=THREE.SRGBColorSpace;U.night.value=t});
+const TEX='https://raw.githubusercontent.com/WUBRgWonder/earth-imager/data/';
+let earthReady=false;
+function tex(name,uni,fallback,then){tl.load(TEX+name,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;U[uni].value=t;then&&then()},undefined,()=>tl.load(fallback,t=>{t.colorSpace=THREE.SRGBColorSpace;U[uni].value=t;then&&then()}))}
+tex('earth-day-2048.jpg','day',wms('BlueMarble_NextGeneration'),()=>{earthReady=true;if(!N)$('load').classList.add('mini');if(!mob())tex('earth-day-4096.jpg','day',wms('BlueMarble_NextGeneration'))});
+tex('earth-night-2048.jpg','night',wms('VIIRS_Black_Marble','2016-01-01'),()=>{if(!mob())tex('earth-night-4096.jpg','night',wms('VIIRS_Black_Marble','2016-01-01'))});
+setTimeout(()=>{if(!N)$('load').classList.add('mini')},2500);
 const earth=new THREE.Mesh(new THREE.SphereGeometry(1,128,64),new THREE.ShaderMaterial({uniforms:U,
   vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vN=normalize(position);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
   fragmentShader:`uniform sampler2D day;uniform sampler2D night;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vV;
@@ -332,6 +364,36 @@ $('scopes').addEventListener('click',e=>{const b=e.target.closest('.sc');if(!b)r
   const id=+b.dataset.id,i=S.findIndex(x=>x.id===id);
   if(i>=0){if(!show[i])$('fil').querySelector('[data-f=all]').click();focusSat(i)}else{const v=SCOPE[id];gallery(v[0],v[2])}});
 $('cG').onclick=()=>{if(sel===null)return;const v=SCOPE[S[sel].id];if(v)gallery(v[0],v[2])};
+/* ---------- live Sun ---------- */
+const SDOW=[['0171','Gold corona','Extreme ultraviolet at 600,000°C. Shows magnetic loops arching off the surface.'],['0193','Hot corona','1 million °C plasma; dark patches are coronal holes where solar wind escapes.'],['0304','Red chromosphere','The layer above the surface, with filaments and eruptions on the edge.'],['HMIIC','Visible light','What the Sun looks like through a solar filter: sunspots.']];
+let lvMode='now',lvW=0,lvT=null,lvF=[],lvI=0;
+function lvStop(){clearInterval(lvT);lvT=null}
+function liveOpen(m){lvMode=m;lvStop();$('live').classList.add('on');liveDraw()}
+function liveDraw(){
+  lvStop();const w=SDOW[lvW];
+  if(lvMode==='cme'){$('lT').innerHTML='Solar storms<small>SOHO LASCO C3 coronagraph · ESA and NASA</small>';$('lC').innerHTML='';
+    $('lP').textContent='The disk blocks the Sun\'s glare so the faint outer atmosphere shows. Clouds of plasma (coronal mass ejections) blast outward; the white circle marks the Sun\'s size. Bright dots are stars and planets.';
+    $('lS').innerHTML='<div class="ld">Loading the last day…</div>';$('lK').innerHTML='';
+    fetch('https://services.swpc.noaa.gov/products/animations/lasco-c3.json').then(r=>r.json()).then(j=>{
+      lvF=j.slice(-40).map(x=>({u:'https://services.swpc.noaa.gov'+x.url,t:(x.url.match(/(\d{8})_(\d{4})/)||[])}));
+      return Promise.all(lvF.map(f=>new Promise(r=>{const i=new Image();i.onload=()=>r(1);i.onerror=()=>r(0);i.src=f.u}))).then(ok=>{lvF=lvF.filter((f,i)=>ok[i])})}).then(()=>{
+      if(!lvF.length){$('lS').innerHTML='<div class="ld">Feed unavailable right now.</div>';return}
+      $('lS').innerHTML='<img id="lImg" alt="SOHO coronagraph">';$('lK').innerHTML='<button id="lPl">Pause</button><input type="range" id="lR" min="0" max="'+(lvF.length-1)+'" aria-label="Frame"><span id="lTm"></span>';
+      const show=i=>{lvI=(i+lvF.length)%lvF.length;const f=lvF[lvI];$('lImg').src=f.u;$('lR').value=lvI;if(f.t[1]){const d=new Date(Date.UTC(+f.t[1].slice(0,4),+f.t[1].slice(4,6)-1,+f.t[1].slice(6,8),+f.t[2].slice(0,2),+f.t[2].slice(2)));$('lTm').textContent=d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}};
+      const play=on=>{lvStop();$('lPl').textContent=on?'Pause':'Play';if(on)lvT=setInterval(()=>show(lvI+1),220)};
+      $('lPl').onclick=()=>play(!lvT);$('lR').oninput=e=>{play(false);show(+e.target.value)};show(0);play(true)}).catch(()=>{$('lS').innerHTML='<div class="ld">Feed unavailable right now.</div>'});
+    return}
+  $('lC').innerHTML=SDOW.map((x,i)=>`<button data-w="${i}" class="${i===lvW?'on':''}">${x[1]}</button>`).join('');
+  if(lvMode==='now'){$('lT').innerHTML='The Sun right now<small>NASA Solar Dynamics Observatory</small>';
+    $('lS').innerHTML=`<img alt="The Sun, ${w[1]}" src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_${w[0]}.jpg?t=${Math.floor(Date.now()/6e5)}">`;$('lK').innerHTML='';
+    $('lP').textContent=w[2]+' SDO watches the Sun nonstop from orbit, 36,000 km up.'}
+  else{$('lT').innerHTML='The Sun, last 48 hours<small>NASA Solar Dynamics Observatory time-lapse</small>';
+    $('lS').innerHTML=`<video src="https://sdo.gsfc.nasa.gov/assets/img/latest/mpeg/latest_512_${w[0]}.mp4" autoplay muted loop playsinline></video>`;$('lK').innerHTML='';
+    $('lP').textContent=w[2]+' Watch the Sun rotate and flares flash over two days.'}
+}
+$('lC').addEventListener('click',e=>{const b=e.target.closest('button[data-w]');if(!b)return;lvW=+b.dataset.w;liveDraw()});
+$('liveL').addEventListener('click',e=>{const b=e.target.closest('.lv');if(b)liveOpen(b.dataset.v)});
+$('lX').onclick=()=>{lvStop();$('live').classList.remove('on');$('lS').innerHTML=''};
 /* ---------- UI ---------- */
 function buildUI(){
   const cnt=CL.map(c=>0);for(const s of S)cnt[s.c]++;

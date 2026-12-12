@@ -14,6 +14,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Earth">
+<link rel="preconnect" href="https://server.arcgisonline.com">
+<link rel="preconnect" href="https://gibs.earthdata.nasa.gov">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
@@ -514,12 +517,14 @@ function showCard(c,t,d,ms=12000){if(mob())ms=Math.min(ms||6000,6000);$('cCat').
 /* ---------- Compare: Esri Wayback time machine ---------- */
 let WB=[],map2=null,cmp=false;
 const wbUrl=u=>u.replace('{level}','{z}').replace('{row}','{y}').replace('{col}','{x}');
-fetch('https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json').then(r=>r.json()).then(j=>{
+let wbP=null;
+const loadWB=()=>wbP||(wbP=fetch('https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json').then(r=>r.json()).then(j=>{
   WB=Object.values(j).map(v=>({d:((v.itemTitle||'').match(/\d{4}-\d{2}-\d{2}/)||[''])[0],u:wbUrl(v.itemURL)})).filter(v=>v.d).sort((a,b)=>a.d<b.d?-1:1);
   const o=WB.map((w,i)=>`<option value="${i}">${w.d}</option>`).reverse().join('');
   $('wbA').innerHTML=o;$('wbB').innerHTML=o;$('wbA').value=0;$('wbB').value=WB.length-1;
   $('wbN').textContent=WB.length+' versions, '+WB[0].d.slice(0,4)+' to '+WB.at(-1).d.slice(0,4);
-}).catch(()=>{$('wbN').textContent='Archive unavailable right now';$('cmpBtn').disabled=true});
+}).catch(()=>{$('wbN').textContent='Archive unavailable right now';$('cmpBtn').disabled=true}));
+document.querySelector('#tabs [data-p=compare]').addEventListener('click',loadWB);
 const CHG=[
  ['Lahaina, Maui','Town burned in the August 2023 wildfire.',20.8783,-156.6825,15],
  ['Hunga Tonga volcano','Island largely destroyed by the January 2022 eruption.',-20.545,-175.393,13],
@@ -545,7 +550,7 @@ function setWB(){
 const sync=()=>map2&&cmp&&map2.jumpTo({center:map.getCenter(),zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch()});
 map.on('move',sync);
 function setCmp(on){
-  if(on&&!WB.length)return;
+  if(on&&!WB.length){loadWB().then(()=>{if(WB.length)setCmp(true)});return}
   cmp=on;stopSpin();
   $('map2').hidden=!on;$('split').hidden=!on;$('tagL').hidden=!on;$('tagR').hidden=!on;
   $('cmpBtn').textContent=on?'Stop compare':'Start compare';$('cmpBtn').classList.toggle('on',on);
@@ -559,7 +564,7 @@ function setCmp(on){
 }
 $('cmpBtn').onclick=()=>{if(!cmp&&map.getZoom()<9){flyChg(0);return}setCmp(!cmp)};
 $('wbA').onchange=setWB;$('wbB').onchange=setWB;
-function flyChg(i){peek();const c=CHG[i];const go=()=>map.flyTo({center:[c[3],c[2]],zoom:c[4],pitch:0,bearing:0,duration:5000,essential:true});
+function flyChg(i){if(!WB.length){loadWB().then(()=>{if(WB.length)flyChg(i)});return}peek();const c=CHG[i];const go=()=>map.flyTo({center:[c[3],c[2]],zoom:c[4],pitch:0,bearing:0,duration:5000,essential:true});
   const fresh=!map2;if(!cmp)setCmp(true);if(fresh)map2.once('idle',()=>setTimeout(go,150));else go();showCard('Then and now',c[0],c[1]);
   for(const b of $('chg').children)b.classList.toggle('on',+b.dataset.i===i)}
 $('chg').addEventListener('click',e=>{const b=e.target.closest('.li');if(b)flyChg(+b.dataset.i)});
@@ -734,7 +739,7 @@ async function applyHash(){
   for(const id of (q.get('o')||'').split(',').filter(Boolean)){const i=document.querySelector(`#overs input[value="${id}"]`);if(i){i.checked=true;map.setLayoutProperty(id,'visibility','visible')}}
   if(q.get('t'))setTerr(true);
   map.jumpTo({center:[lo,la],zoom:z,bearing:br||0,pitch:pi||0});
-  if(q.get('c')){const [a,b]=q.get('c').split(',');for(let k=0;k<40&&!WB.length;k++)await new Promise(r=>setTimeout(r,250));
+  if(q.get('c')){loadWB();const [a,b]=q.get('c').split(',');for(let k=0;k<40&&!WB.length;k++)await new Promise(r=>setTimeout(r,250));
     const ia=WB.findIndex(w=>w.d===a),ib=WB.findIndex(w=>w.d===b);if(ia>=0&&ib>=0){$('wbA').value=ia;$('wbB').value=ib;setCmp(true)}}
   setTimeout(()=>applying=false,500);return true;
 }
