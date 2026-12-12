@@ -1,0 +1,29 @@
+name: Update satellite data
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/satellites.yml']
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download active satellite catalog from CelesTrak
+        run: |
+          curl -fsSL -A "EarthImager/1.0 (github.com/WUBRgWonder/earth-imager)" \
+            "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle" -o active.tle
+          lines=$(wc -l < active.tle)
+          echo "Lines: $lines"
+          test "$lines" -gt 3000
+          date -u +%Y-%m-%dT%H:%M:%SZ > updated.txt
+      - name: Publish to the data branch (single commit, no history growth)
+        run: |
+          git init -q pub && mv active.tle updated.txt pub/ && cd pub
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b data && git add . && git commit -qm "Satellite catalog $(cat updated.txt)"
+          git push -fq "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data
