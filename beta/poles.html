@@ -100,12 +100,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 #card.show{opacity:1;transform:none;pointer-events:auto}
 #card h3{margin:0 0 3px;font-size:18px;line-height:1.15}
 #card p{margin:0;font-size:14px;color:#c9d3e8}
-#month{position:fixed;z-index:4;left:50%;top:42%;transform:translate(-50%,-50%);font-size:clamp(40px,9vw,84px);font-weight:700;color:rgba(255,255,255,.9);text-shadow:0 2px 20px #000;pointer-events:none;opacity:0;transition:opacity .3s}
+#month{position:fixed;z-index:4;left:calc(50% - 181px);top:42%;transform:translate(-50%,-50%);font-size:clamp(40px,9vw,84px);font-weight:700;color:rgba(255,255,255,.9);text-shadow:0 2px 20px #000;pointer-events:none;opacity:0;transition:opacity .3s}
 #month.show{opacity:1}
 .ol-attribution{display:none}
 .ol-zoom{top:auto;bottom:16px;left:auto;right:378px}
 .ol-zoom button{width:38px!important;height:38px!important;border-radius:10px!important;background:var(--panel)!important;color:var(--ink)!important;font-size:20px!important}
-@media(max-width:720px){#card{left:8px;right:8px;max-width:none;bottom:calc(136px + env(safe-area-inset-bottom))}.ol-zoom{display:none}}
+@media(max-width:720px){#month{left:50%;top:38%}#card{left:8px;right:8px;max-width:none;bottom:calc(136px + env(safe-area-inset-bottom))}.ol-zoom{display:none}}
 </style>
 <div id="card"><h3 id="cT"></h3><p id="cD"></p></div>
 <div id="month"></div>
@@ -209,14 +209,23 @@ function setLay(k,quiet){
   try{localStorage.setItem('poles',JSON.stringify({pole}))}catch(e){}
 }
 function shift(n){const L=LAYERS[lay];const d=new Date(date+'T12:00');d.setDate(d.getDate()+n);const s=ymd(d);if(s>(L.max||ymd(new Date()))||(L.min&&s<L.min))return;date=s;setLay(lay)}
-function stop(){if(playT){clearInterval(playT);playT=null;$('play').textContent='Play year';$('play').classList.remove('on');$('month').classList.remove('show')}}
+let frames=[];
+function stop(){if(playT){clearInterval(playT);playT=null}for(const f of frames)map.removeLayer(f.l);frames=[];top.setVisible(true);$('play').textContent='Play year';$('play').classList.remove('on');$('month').classList.remove('show')}
 function play(){
-  if(playT){stop();return}
-  const L=LAYERS.ice,y=+L.max.slice(0,4)-1,P=POLE[pole];let m=0;
-  $('play').textContent='Stop';$('play').classList.add('on');$('month').classList.add('show');
-  const step=()=>{const d=`${y}-${pad(m+1)}-15`;date=d;top.setSource(src(P,L.id,d,L.tms,L.ext));
-    $('month').textContent=new Date(d+'T12:00').toLocaleDateString(undefined,{month:'short',year:'numeric'});$('dlab').textContent=$('month').textContent;m=(m+1)%12};
-  step();playT=setInterval(step,1400);
+  if(playT||frames.length){stop();setLay('ice');return}
+  const L=LAYERS.ice,y=+L.max.slice(0,4)-1,P=POLE[pole];let pend=0,loaded=0;
+  $('play').textContent='Stop';$('play').classList.add('on');$('month').classList.add('show');$('month').textContent='Loading year…';
+  frames=Array.from({length:12},(_,m)=>{const d=`${y}-${pad(m+1)}-15`,so=src(P,L.id,d,L.tms,L.ext),l=new ol.layer.Tile({source:so,opacity:.004,preload:0});
+    so.on('tileloadstart',()=>pend++);so.on(['tileloadend','tileloaderror'],()=>{pend--;loaded++});return {d,l}});
+  frames.forEach((f,i)=>map.getLayers().insertAt(2+i,f.l));
+  top.setVisible(false);
+  const t0=Date.now();
+  const wait=setInterval(()=>{if(!frames.length){clearInterval(wait);return}
+    $('month').textContent=`Loading year · ${Math.min(99,Math.round(loaded/Math.max(1,loaded+pend)*100))}%`;
+    if((pend<=0&&loaded>0)||Date.now()-t0>9000){clearInterval(wait);let m=0;
+      const step=()=>{frames.forEach((f,i)=>f.l.setOpacity(i===m?.9:.004));date=frames[m].d;
+        $('month').textContent=new Date(date+'T12:00').toLocaleDateString(undefined,{month:'short',year:'numeric'});$('dlab').textContent=$('month').textContent;m=(m+1)%12};
+      step();playT=setInterval(step,900)}},250);
 }
 function openPlace(i){
   const P=POLE[pole],p=P.places[i];
