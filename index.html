@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Earth Imager</title>
+<meta name="description" content="Interactive 3D globe of real satellite imagery: Esri high-res, NASA Blue Marble, daily VIIRS and MODIS, Black Marble night lights, sea surface temperature, plus a guided tour of Earth's most striking places.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{--bg:#05070d;--panel:rgba(10,14,24,.86);--line:rgba(255,255,255,.1);--ink:#eef3ff;--dim:#93a0bb;--acc:#5fd4ff;--hot:#ff6b4a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 "Space Grotesk",system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#map{position:fixed;inset:0}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<style>
+header{position:fixed;top:12px;left:12px;z-index:5;display:flex;gap:10px;align-items:center;padding:10px 14px;background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:14px}
+header h1{margin:0;font-size:20px;line-height:1.05;font-weight:700;letter-spacing:-.01em}
+header h1 span{color:var(--acc)}
+#src{font-size:12px;color:var(--dim)}
+</style>
+<header>
+  <div><h1>Earth <span>Imager</span></h1><div id="src">Loading globe…</div></div>
+</header>
+
+<style>
+#panel{position:fixed;top:12px;right:12px;bottom:12px;width:360px;z-index:5;display:flex;flex-direction:column;background:var(--panel);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:transform .3s}
+#tabs{display:flex;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;min-height:46px;background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);font-weight:500}
+#tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.pane{flex:1;overflow-y:auto;padding:14px}
+.pane[hidden]{display:none}
+.pane h2{font-size:13px;color:var(--dim);font-weight:500;margin:16px 0 8px}
+.pane h2:first-child{margin-top:0}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--acc);background:rgba(95,212,255,.08)}
+.opt input{margin-top:4px;accent-color:var(--acc)}
+.opt b{display:block;font-weight:500}
+.opt small{color:var(--dim);font-size:13px;line-height:1.35;display:block}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.row label{font-size:13px;color:var(--dim)}
+input[type=date],input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px;min-height:44px}
+input[type=range]{flex:1;accent-color:var(--acc)}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06)}
+.btn.on{background:var(--acc);color:#04121c;border-color:var(--acc);font-weight:700}
+.btn:hover{border-color:var(--acc)}
+#cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
+#cats button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;font-size:13px}
+#cats button.on{background:var(--ink);color:var(--bg)}
+#spots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.spot{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;border:1px solid var(--line);padding:0;background:#111 center/cover}
+.spot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.spot:hover img{transform:scale(1.08)}
+.spot span{position:absolute;inset:auto 0 0 0;padding:20px 8px 7px;text-align:left;font-size:13px;font-weight:500;line-height:1.2;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+.spot.on{outline:2px solid var(--acc)}
+.pane p{margin:0 0 10px;color:#c9d3e8}
+.pane a{color:var(--acc)}
+#tog{display:none}
+@media(max-width:720px){
+  #panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:52vh}
+  #panel.closed{transform:translateY(calc(100% - 46px))}
+  #tog{display:block;position:absolute;right:6px;top:4px;z-index:2;min-height:38px;background:none;border:0;color:var(--dim)}
+  #tabs{padding-right:64px}
+  header{left:8px;top:8px;padding:8px 12px}
+  header h1{font-size:18px}
+}
+</style>
+<aside id="panel">
+  <button id="tog" aria-label="Toggle panel">Hide</button>
+  <div id="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-p="layers">Imagery</button>
+    <button role="tab" aria-selected="false" data-p="tour">Best of Earth</button>
+    <button role="tab" aria-selected="false" data-p="about">About</button>
+  </div>
+
+  <section class="pane" id="p-layers">
+    <h2>Base imagery</h2>
+    <div id="bases"></div>
+    <div class="row" id="dateRow">
+      <label for="date">Capture date</label>
+      <input type="date" id="date">
+      <button class="btn" id="dPrev" aria-label="Previous day">‹</button>
+      <button class="btn" id="dNext" aria-label="Next day">›</button>
+    </div>
+    <h2>Overlays</h2>
+    <div id="overs"></div>
+    <div class="row"><label for="op">Overlay opacity</label><input type="range" id="op" min="0.1" max="1" step="0.05" value="0.8"></div>
+    <h2>View</h2>
+    <div class="row">
+      <button class="btn on" id="spin">Spin</button>
+      <button class="btn on" id="globe">Globe</button>
+      <button class="btn" id="home">Reset</button>
+    </div>
+    <div class="row">
+      <input type="text" id="goto" placeholder="lat, lon  e.g. 27.99, 86.92" aria-label="Go to coordinates">
+      <button class="btn" id="go">Go</button>
+    </div>
+  </section>
+
+  <section class="pane" id="p-tour" hidden>
+    <div class="row">
+      <button class="btn" id="tourBtn">Start auto tour</button>
+      <button class="btn" id="tPrev" aria-label="Previous spot">‹</button>
+      <button class="btn" id="tNext" aria-label="Next spot">›</button>
+    </div>
+    <div id="cats"></div>
+    <div id="spots"></div>
+  </section>
+
+  <section class="pane" id="p-about" hidden>
+    <h2>All real imagery</h2>
+    <p>Every pixel is a real satellite or aerial capture, streamed live as map tiles.</p>
+    <p><b>Esri World Imagery</b>: mosaic of Maxar, Airbus and other satellite and aerial sources, down to roughly 30 cm per pixel in many cities.</p>
+    <p><b>NASA GIBS</b>: Blue Marble Next Generation, daily VIIRS (Suomi NPP) and MODIS (Terra) true-color swaths, Black Marble night lights, and MUR sea surface temperature.</p>
+    <p>Daily layers are near real time. Gaps and diagonal seams are real orbit swath edges; black areas are polar night.</p>
+    <p>Tips: drag to rotate, scroll or pinch to zoom, right-drag or two-finger drag to tilt. Arrow keys step the tour.</p>
+    <p><a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener">NASA GIBS</a> · <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener">Esri World Imagery</a></p>
+  </section>
+</aside>
+
+<style>
+#hud{position:fixed;left:12px;bottom:12px;z-index:4;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+#card{position:fixed;left:12px;top:84px;z-index:4;max-width:320px;padding:14px 16px;background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--line);border-left:3px solid var(--hot);border-radius:12px;opacity:0;transform:translateY(-6px);transition:.35s;pointer-events:none}
+#card.show{opacity:1;transform:none}
+#card h3{margin:0 0 4px;font-size:20px;line-height:1.1}
+#card small{color:var(--hot);font-size:12px}
+#card p{margin:6px 0 0;font-size:14px;color:#c9d3e8}
+.maplibregl-ctrl-attrib{background:rgba(0,0,0,.5)!important;color:#aab!important;font-size:10px}
+.maplibregl-ctrl-attrib a{color:#cde!important}
+@media(max-width:720px){#hud{display:none}#card{top:70px;left:8px;right:8px;max-width:none}.maplibregl-ctrl-bottom-right{bottom:calc(52vh + 8px)}}
+</style>
+<div id="hud">—</div>
+<div id="card"><small id="cCat"></small><h3 id="cT"></h3><p id="cD"></p></div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script>
+{
+const G='https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/';
+const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
+const gibs=(layer,lvl,ext,time)=>G+layer+'/default/'+(time??'{TIME}')+'/GoogleMapsCompatible_Level'+lvl+'/{z}/{y}/{x}.'+ext;
+
+const BASES=[
+ {id:'esri',name:'High-res satellite',desc:'Esri World Imagery. Sharpest available, zoom to street level.',url:ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',max:19,attr:'Imagery © Esri, Maxar, Earthstar Geographics, GIS User Community'},
+ {id:'bm',name:'Blue Marble',desc:'NASA cloud-free Earth mosaic with ocean floor relief.',url:gibs('BlueMarble_ShadedRelief_Bathymetry',8,'jpeg',''),max:8,attr:'NASA Blue Marble, GIBS'},
+ {id:'viirs',name:'Today from orbit (VIIRS)',desc:'Suomi NPP true color for the chosen date. Real clouds, storms, smoke.',url:gibs('VIIRS_SNPP_CorrectedReflectance_TrueColor',9,'jpg'),max:9,dated:1,attr:'NASA EOSDIS GIBS, VIIRS SNPP'},
+ {id:'modis',name:'Daily MODIS Terra',desc:'Terra satellite true color, archive back to 2000.',url:gibs('MODIS_Terra_CorrectedReflectance_TrueColor',9,'jpg'),max:9,dated:1,attr:'NASA EOSDIS GIBS, MODIS Terra'},
+ {id:'night',name:'Black Marble night lights',desc:'NASA composite of Earth at night from VIIRS.',url:gibs('VIIRS_Black_Marble',8,'png','2016-01-01'),max:8,attr:'NASA Black Marble, GIBS'}
+];
+const OVERS=[
+ {id:'labels',name:'Borders and place names',desc:'Esri reference labels.',url:ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',max:19,attr:'Labels © Esri'},
+ {id:'sst',name:'Sea surface temperature',desc:'MUR global SST for the chosen date.',url:gibs('GHRSST_L4_MUR_Sea_Surface_Temperature',7,'png'),max:7,dated:1,attr:'NASA JPL MUR SST, GIBS'},
+ {id:'snow',name:'Snow cover',desc:'MODIS Terra daily snow cover.',url:gibs('MODIS_Terra_NDSI_Snow_Cover',8,'png'),max:8,dated:1,attr:'NASA MODIS Snow, GIBS'}
+];
+
+const SPOTS=[
+ ['Eye of the Sahara','Geology',21.124,-11.402,10.5,'The Richat Structure: a 40 km eroded dome in Mauritania, a landmark for astronauts.'],
+ ['Grand Prismatic Spring','Water',44.5251,-110.8382,16.5,'Yellowstone hot spring ringed by heat-loving microbial mats in orange and teal.'],
+ ['Palm Jumeirah','Human-made',25.1124,55.139,13,'Dubai island built from about 94 million cubic meters of dredged sand.'],
+ ['Exuma Cays','Water',24.05,-76.35,9.5,'Bahamas shallows where white sand and current draw turquoise braids.'],
+ ['Hardy Reef','Water',-19.74,149.2,12,'Great Barrier Reef corals near the Whitsundays, home of the famous Heart Reef.'],
+ ['Lake Hillier','Water',-34.0951,123.2028,15,'A bubblegum-pink lake in Western Australia, tinted by salt-loving algae.'],
+ ['Betsiboka Estuary','Water',-15.85,46.4,10.5,'Red sediment bleeding into the sea from Madagascar\'s eroded highlands.'],
+ ['Lena Delta','Water',72.8,126.5,7.5,'A Siberian delta of thousands of channels spreading into the Laptev Sea.'],
+ ['Okavango Delta','Water',-19.3,22.9,9,'An inland delta that floods the Kalahari Desert every year.'],
+ ['Mississippi Meanders','Water',33.4,-91.1,11,'Oxbow lakes and scars of a river that keeps rewriting its course.'],
+ ['Lake Natron','Water',-2.42,36.05,10,'Alkaline Tanzanian lake stained red by microbes, breeding ground of flamingos.'],
+ ['Namib Sand Sea','Desert',-24.73,15.33,11,'Star dunes over 300 m tall around Sossusvlei, Namibia.'],
+ ['Salar de Uyuni','Desert',-20.13,-67.49,9,'The world\'s largest salt flat, 10,000 km² of white in Bolivia.'],
+ ['Uluru','Desert',-25.3444,131.0369,13,'Sandstone monolith rising from the Australian outback.'],
+ ['Dallol','Desert',14.2417,40.2989,15,'Acid hot springs in the Danakil Depression, one of Earth\'s hottest places.'],
+ ['Grand Canyon','Geology',36.1069,-112.1129,12,'1.6 km deep, cut by the Colorado River through two billion years of rock.'],
+ ['Mount Everest','Ice & Fire',27.9881,86.925,12,'The roof of the world, 8,849 m, and its glaciers.'],
+ ['Mount Fuji','Ice & Fire',35.3606,138.7274,12,'Japan\'s near-perfect stratovolcano.'],
+ ['Klyuchevskaya Sopka','Ice & Fire',56.056,160.642,11,'Kamchatka\'s tallest active volcano, among Eurasia\'s most active.'],
+ ['Skeiðarársandur','Ice & Fire',63.95,-17.3,10,'Braided glacial rivers sweeping off Vatnajökull, Iceland.'],
+ ['Center Pivot Fields','Human-made',37.97,-100.87,11,'Kansas farmland as a grid of irrigated circles.'],
+ ['SF Bay Salt Ponds','Human-made',37.48,-122.05,12,'Evaporation ponds colored by algae and brine shrimp.'],
+ ['Rio Tinto Mines','Human-made',37.7,-6.6,14,'Ancient Spanish mines with rust-red waters, studied as a Mars analog.'],
+ ['Pyramids of Giza','Human-made',29.9792,31.1342,16,'4,500-year-old tombs at the edge of Cairo.'],
+ ['Central Park','Human-made',40.7829,-73.9654,14.5,'A green rectangle in Manhattan\'s grid.'],
+ ['Venice','Human-made',45.4371,12.3326,13.5,'118 islands laced with canals in a lagoon.'],
+ ['Mont-Saint-Michel','Human-made',48.6361,-1.5115,15,'Tidal island abbey off Normandy.'],
+ ['Hong Kong','Human-made',22.29,114.17,12,'Skyscrapers packed between harbor and mountains.'],
+ ['Bora Bora','Water',-16.5004,-151.7415,12,'Volcanic peak in a lagoon ringed by reef.'],
+ ['Shark Bay','Water',-26,113.6,8.5,'Seagrass banks and stromatolites, some of the oldest life forms on Earth.']
+];
+
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const yday=new Date();yday.setDate(yday.getDate()-1);
+let date=ymd(yday);
+$('date').value=date;$('date').max=ymd(new Date());$('date').min='2000-02-24';
+
+const st=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
+let base=st('ei-base')||'esri';
+if(!BASES.find(b=>b.id===base))base='esri';
+
+const tileUrl=L=>L.url.replace('{TIME}',date);
+const sources={},layers=[];
+for(const L of [...BASES,...OVERS]){
+  sources[L.id]={type:'raster',tiles:[tileUrl(L)],tileSize:256,maxzoom:L.max,attribution:L.attr};
+  const ov=OVERS.includes(L);
+  layers.push({id:L.id,type:'raster',source:L.id,layout:{visibility:(!ov&&L.id===base)?'visible':'none'},paint:{'raster-fade-duration':250,...(ov?{'raster-opacity':0.8}:{})}});
+}
+
+const map=new maplibregl.Map({
+  container:'map',
+  style:{version:8,projection:{type:'globe'},sources,layers,
+    sky:{'sky-color':'#000814','horizon-color':'#7fc8ff','fog-color':'#9fd6ff','atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,5,1,7,0]}},
+  center:[-30,20],zoom:1.6,maxPitch:80,attributionControl:{compact:true}
+});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+map.addControl(new maplibregl.FullscreenControl(),'bottom-right');
+map.addControl(new maplibregl.ScaleControl({unit:'imperial'}),'bottom-left');
+
+function radio(list,box,type){
+  box.innerHTML=list.map(L=>`<label class="opt"><input type="${type}" name="${type}${box.id}" value="${L.id}" ${type==='radio'&&L.id===base?'checked':''}><span><b>${L.name}</b><small>${L.desc}</small></span></label>`).join('');
+}
+radio(BASES,$('bases'),'radio');radio(OVERS,$('overs'),'checkbox');
+
+function setBase(id){
+  base=id;st('ei-base',id);
+  for(const B of BASES)map.setLayoutProperty(B.id,'visibility',B.id===id?'visible':'none');
+  const B=BASES.find(b=>b.id===id);
+  $('src').textContent=B.name+(B.dated?' · '+date:'');
+  $('dateRow').style.opacity=B.dated||activeDated()?1:.4;
+}
+const activeDated=()=>OVERS.some(o=>o.dated&&map.getLayoutProperty(o.id,'visibility')==='visible');
+$('bases').addEventListener('change',e=>setBase(e.target.value));
+$('overs').addEventListener('change',e=>{map.setLayoutProperty(e.target.value,'visibility',e.target.checked?'visible':'none');setBase(base)});
+$('op').addEventListener('input',e=>{for(const o of OVERS)map.setPaintProperty(o.id,'raster-opacity',+e.target.value)});
+
+function setDate(d){
+  date=d;$('date').value=d;
+  for(const L of [...BASES,...OVERS])if(L.dated)map.getSource(L.id).setTiles([tileUrl(L)]);
+  setBase(base);
+}
+$('date').addEventListener('change',e=>e.target.value&&setDate(e.target.value));
+const step=n=>{const d=new Date(date+'T12:00');d.setDate(d.getDate()+n);if(d<=new Date())setDate(ymd(d))};
+$('dPrev').onclick=()=>step(-1);$('dNext').onclick=()=>step(1);
+
+/* spin */
+let spin=true,busy=false;
+function spinStep(){
+  if(!spin||busy||map.getZoom()>4.5)return;
+  const c=map.getCenter();c.lng-=6;
+  map.easeTo({center:c,duration:1000,easing:n=>n});
+}
+map.on('mousedown',()=>busy=true);map.on('touchstart',()=>busy=true);
+map.on('dragend',()=>{busy=false;spinStep()});map.on('pitchend',()=>{busy=false;spinStep()});
+map.on('rotateend',()=>{busy=false;spinStep()});
+map.on('moveend',spinStep);
+$('spin').onclick=e=>{spin=!spin;e.target.classList.toggle('on',spin);busy=false;spinStep()};
+
+let globe=true;
+$('globe').onclick=e=>{globe=!globe;e.target.classList.toggle('on',globe);e.target.textContent=globe?'Globe':'Flat';map.setProjection({type:globe?'globe':'mercator'})};
+$('home').onclick=()=>{map.flyTo({center:[-30,20],zoom:1.6,pitch:0,bearing:0,duration:2500})};
+const goTo=()=>{const m=$('goto').value.match(/(-?\d+(\.\d+)?)[ ,]+(-?\d+(\.\d+)?)/);if(m){spin=false;$('spin').classList.remove('on');map.flyTo({center:[+m[3],+m[1]],zoom:12,duration:4000,essential:true})}};
+$('go').onclick=goTo;$('goto').addEventListener('keydown',e=>e.key==='Enter'&&goTo());
+
+map.on('mousemove',e=>{const z=map.getZoom();$('hud').textContent=`${e.lngLat.lat.toFixed(4)}°, ${e.lngLat.lng.toFixed(4)}°  ·  zoom ${z.toFixed(1)}`});
+
+/* tabs */
+const panes={layers:$('p-layers'),tour:$('p-tour'),about:$('p-about')};
+$('tabs').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;
+  for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.p===p);
+  for(const k in panes)panes[k].hidden=k!==p;
+  $('panel').classList.remove('closed');$('tog').textContent='Hide';});
+$('tog').onclick=()=>{const c=$('panel').classList.toggle('closed');$('tog').textContent=c?'Show':'Hide'};
+
+/* tour */
+const thumb=(lat,lon,z)=>{z=Math.max(3,Math.min(16,Math.round(z)-1));const n=2**z,r=lat*Math.PI/180;
+  const x=Math.floor((lon+180)/360*n),y=Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n);
+  return ESRI+`World_Imagery/MapServer/tile/${z}/${y}/${x}`;};
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const CATS=['All',...new Set(SPOTS.map(s=>s[1]))];
+let cat='All',cur=-1,tourT=null;
+const vis=()=>SPOTS.map((s,i)=>i).filter(i=>cat==='All'||SPOTS[i][1]===cat);
+function drawCats(){$('cats').innerHTML=CATS.map(c=>`<button class="${c===cat?'on':''}" data-c="${c}">${c}</button>`).join('')}
+function drawSpots(){$('spots').innerHTML=vis().map(i=>{const s=SPOTS[i];return `<button class="spot${i===cur?' on':''}" data-i="${i}"><img loading="lazy" alt="" src="${thumb(s[2],s[3],s[4])}"><span>${esc(s[0])}</span></button>`}).join('')}
+$('cats').addEventListener('click',e=>{if(e.target.dataset.c){cat=e.target.dataset.c;drawCats();drawSpots()}});
+$('spots').addEventListener('click',e=>{const b=e.target.closest('.spot');if(b)fly(+b.dataset.i)});
+let cardT;
+function fly(i){
+  cur=i;const s=SPOTS[i];spin=false;$('spin').classList.remove('on');
+  if(BASES.find(b=>b.id===base).max<12){setBase('esri');document.querySelector('#bases input[value=esri]').checked=true}
+  map.flyTo({center:[s[3],s[2]],zoom:s[4],pitch:s[4]>12?50:30,bearing:(i*37)%60-30,duration:6000,curve:1.6,essential:true});
+  $('cCat').textContent=s[1];$('cT').textContent=s[0];$('cD').textContent=s[5]+`  (${s[2].toFixed(3)}°, ${s[3].toFixed(3)}°)`;
+  $('card').classList.add('show');clearTimeout(cardT);cardT=setTimeout(()=>$('card').classList.remove('show'),12000);
+  for(const b of document.querySelectorAll('.spot'))b.classList.toggle('on',+b.dataset.i===i);
+}
+const next=d=>{const v=vis();const k=v.indexOf(cur);fly(v[(k+d+v.length)%v.length])};
+$('tNext').onclick=()=>next(1);$('tPrev').onclick=()=>next(-1);
+$('tourBtn').onclick=e=>{if(tourT){clearInterval(tourT);tourT=null;e.target.textContent='Start auto tour';e.target.classList.remove('on')}
+  else{next(1);tourT=setInterval(()=>next(1),14000);e.target.textContent='Stop tour';e.target.classList.add('on')}};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')next(1);if(e.key==='ArrowLeft')next(-1)});
+drawCats();drawSpots();
+
+map.on('load',()=>{setBase(base);spinStep()});
+map.on('error',e=>console.warn(e&&e.error&&e.error.message));
+}
+</script>
+</body>
