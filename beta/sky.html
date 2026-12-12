@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Night sky · Earth Imager</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#040913">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#040913;color:#ecf5ff;font:15px/1.4 'Space Grotesk',system-ui,sans-serif}
+[hidden]{display:none!important}a,button,input,select{color:inherit;font:inherit}
+a,button,select,input{padding:0 13px;border:1px solid #26384e;background:#0d1828;border-radius:14px;min-height:44px;cursor:pointer}
+a,button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:8px}
+button:active,a:active{transform:scale(.97)}
+button.on,.accent{background:#5fd4ff;color:#031321;font-weight:700;border-color:transparent}
+header,.controls,.line,.pair{display:flex;align-items:center;gap:6px}
+header{position:fixed;inset:0 0 auto;z-index:3;padding:calc(env(safe-area-inset-top) + 10px) 12px 8px;background:linear-gradient(#040913,transparent);justify-content:center}
+header a{margin-right:auto;color:#bcefff}header button{font-size:14px}
+#chart{inset:0;position:fixed;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#readout{position:fixed;top:calc(69px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;font-variant-numeric:tabular-nums;font-size:13px;color:#cae4ff;white-space:nowrap;text-shadow:0 1px 4px #000}
+#target{color:#5fd4ff;display:block;margin-top:5px}
+.deck,dialog{border:1px solid #26384e;background:#091322f5;border-radius:21px;padding:14px;width:min(460px,calc(100% - 20px));color:inherit}
+.deck{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);backdrop-filter:blur(14px)}
+.line{justify-content:space-between}.controls{margin-top:10px}.controls>*{flex:1;padding:0 5px;font-size:14px}
+small,p{color:#afc1d8;font-size:14px}h2,h3,p{margin:0 0 8px}h2{font-size:24px}h3{font-size:18px}
+#info{font-size:13px;color:#b5c9e2}#status{margin:6px 0 0;font-size:13px;color:#ffbe91}
+dialog{margin:auto auto max(10px,env(safe-area-inset-bottom));max-height:77dvh;overflow:auto}dialog::backdrop{background:#0007;backdrop-filter:blur(4px)}
+input,select{font-size:16px;width:100%}#results button,.choice{width:100%;justify-content:space-between;margin:4px 0;text-align:left}
+#results{max-height:44dvh;overflow:auto;margin-top:8px}#results small{white-space:nowrap}
+.pair{margin:10px 0}.pair>*{flex:1}
+#streams{max-width:900px;margin:auto;padding:calc(80px + env(safe-area-inset-top)) 14px 36px}
+#player{width:100%;aspect-ratio:16/9;border:0;background:#010205;border-radius:16px;min-height:200px}
+#streams a{color:#5fd4ff;font-size:14px}
+#streams h2{letter-spacing:-.04em;font-size:32px}
+#streams .choice{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:13px;color:#eef5ff;border-radius:15px;margin-top:9px}
+#streams .choice b{font-size:16px}#streams .choice small{font-weight:400;color:#afc1d8}
+#streams .choice.active{background:#0a2334;border-color:#5fd4ff}
+.tag{color:#ff876b;letter-spacing:.09em;font-size:12px;font-weight:700}
+#streams h3{margin-top:22px}
+#credits{display:block;margin-top:12px;font-size:12px}
+@media(min-width:740px){header{max-width:920px;margin:auto}dialog{margin:auto}.deck{bottom:20px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}}
+@media(max-height:500px){.deck{width:340px;left:10px;transform:none;padding:8px}#readout{left:auto;right:12px;transform:none}}
+</style></head><body>
+<header><a href="space.html">‹ Space</a><button id="finder">Sky finder</button><button id="watch">Live sky</button></header>
+<section id="viewer">
+<canvas id="chart" aria-label="Sky chart. Drag to look around or use Find to select a star or planet."></canvas>
+<div id="readout"><span id="bearing"></span><br><span id="stamp"></span><strong id="target"></strong></div>
+<div class="deck"><div class="line"><div><h3 id="title">Night sky</h3><div id="info">Drag to look around. Tap a star or planet.</div></div><button id="config" aria-label="Location, time and calibration">Settings</button></div>
+<div class="controls"><button id="gps">Locate me</button><button id="point">Point phone</button><button id="find" class="accent">Find</button></div>
+<p id="status" role="status">Loading the star catalog…</p></div>
+</section>
+<dialog id="search"><div class="line"><h2>Find in the sky</h2><button data-close>Done</button></div><p>Altitude above the horizon · negative means below.</p><input type="search" placeholder="Moon, Venus, Orion, Polaris…" id="query" aria-label="Search sky"><div id="results"></div></dialog>
+<dialog id="settings"><div class="line"><h2>Sky settings</h2><button data-close>Done</button></div>
+<p id="position"></p><div class="pair"><button id="home">Brooklyn</button><button id="here">Use location</button></div>
+<p>Location stays on this device for this visit. The chart shows calculated positions, even in daylight or through clouds.</p>
+<label>Preview time<select id="offset"><option value="0">Now</option><option value="1">In 1 hour</option><option value="3">In 3 hours</option><option value="6">In 6 hours</option><option value="12">In 12 hours</option></select></label>
+<div class="pair"><button id="zoom">Zoom in</button><button id="lines" class="on">Star patterns</button></div>
+<label>Compass correction <span id="deg">0°</span><input id="trim" type="range" min="-180" max="180" value="0"></label>
+<p>Hold your phone upright in portrait. Align a known landmark or bright object with its direction. Drag the chart to return to manual mode.</p>
+<small id="credits">Astronomy Engine · D3-Celestial star catalog and constellation lines · Hipparcos. Times use your device clock.</small></dialog>
+<section id="streams" hidden>
+<div class="line"><span class="tag">MAUNAKEA · HAWAIʻI</span><small id="hawaii"></small></div>
+<h2>Live sky</h2>
+<iframe id="player" title="Observatory sky camera" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+<div class="line"><small><a id="yt" target="_blank" rel="noopener">YouTube ↗</a></small><a id="external" target="_blank" rel="noopener">Observatory ↗</a></div>
+<p>Daylight, clouds and maintenance affect the view. If the video is unavailable, open the observatory’s feed.</p>
+<div class="grid"><button class="choice" id="east"><b>East · Subaru Telescope</b><small>Subaru–Asahi StarCam · sunrise</small></button><button class="choice" id="west"><b>West · Canada-France-Hawaii</b><small>CFHT–Asahi StarCam · sunset</small></button></div>
+<h3>Through the telescope</h3>
+<a class="choice" href="https://www.virtualtelescope.eu/webtv/" target="_blank" rel="noopener"><b>Virtual Telescope Project ↗</b><small>Scheduled live observations · check the next broadcast</small></a>
+<a class="choice" href="space.html#sun"><b>Sun from orbit →</b><small>NASA Solar Dynamics Observatory · latest images, not continuous video</small></a>
+</section>
+<script>
+const $=id=>document.getElementById(id);
+let booted=false,channel='east';
+function tune(which){
+ channel=which;
+ $('east').classList.toggle('active',which==='east');$('west').classList.toggle('active',which==='west');
+ $('external').href=which==='east'?'https://subarutelescope.org/PIO/LiveCam/cam_redirect.html':'https://www.cfht.hawaii.edu/en/gallery/starcam.php';
+ $('yt').href='https://www.youtube.com/watch?v='+(which==='east'?'OVcVOJYXUsc':'Q3UhCgsWDw8');
+ $('player').src='https://www.youtube-nocookie.com/embed/'+(which==='east'?'OVcVOJYXUsc':'Q3UhCgsWDw8')+'?playsinline=1&rel=0';
+}
+function mode(){
+ const live=location.hash==='#live';
+ $('viewer').hidden=live;$('streams').hidden=!live;
+ $('watch').classList.toggle('on',live);$('finder').classList.toggle('on',!live);
+ if(live){manual();tune(channel)}
+ else{$('player').removeAttribute('src');if(!booted)boot();else{resize();refresh()}}
+}
+$('east').onclick=()=>tune('east');$('west').onclick=()=>tune('west');
+$('finder').onclick=()=>location.hash='finder';$('watch').onclick=()=>location.hash='live';
+window.onhashchange=mode;
+function localTime(){$('hawaii').textContent=new Date().toLocaleTimeString('en-US',{timeZone:'Pacific/Honolulu',hour:'numeric',minute:'2-digit'})+' HST'}
+localTime();setInterval(localTime,30000);
+let catalog=[],patterns=[],visible=[],objects=[],observer=[40.69,-73.99],place='Brooklyn',az=180,alt=35,focus=null,scale=1,drawLines=true,following=false,raf=0,lastSensor=0,baseYaw=null;
+const D=Math.PI/180,wrap=x=>(x%360+360)%360,delta=x=>wrap(x+180)-180,clamp=(n,l,h)=>Math.min(h,Math.max(l,n));
+const cv=$('chart'),ctx=cv.getContext('2d');
+let w,h,cx,cy,F;
+const note=t=>$('status').textContent=t;
+const vec=([a,b])=>[Math.cos(b*D)*Math.cos(a*D),Math.cos(b*D)*Math.sin(a*D),Math.sin(b*D)];
+async function boot(){
+ booted=true;
+ try{
+ const deps=new Promise((ok,fail)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js';s.onload=ok;s.onerror=fail;document.head.append(s)});
+ const catalogs=Promise.all(['stars.6','starnames','constellations.lines'].map(async file=>(await fetch('https://cdn.jsdelivr.net/npm/d3-celestial@0.7.35/data/'+file+'.json')).json()));
+ catalogs.catch(()=>{});await deps;resize();refresh();
+ const [stars,names,lines]=await catalogs;
+ catalog=stars.features.filter(f=>f.properties.mag<=5.1).map(f=>{
+ const n=names[f.id]||{},v=vec(f.geometry.coordinates);
+ return {name:n.name||n.desig&&n.desig+' '+n.c||'HIP '+f.id,mag:f.properties.mag,v,id:'s'+f.id,con:Astronomy.Constellation(wrap(f.geometry.coordinates[0])/15,f.geometry.coordinates[1]).name}
+ });
+ patterns=lines.features.flatMap(f=>f.geometry.coordinates.map(line=>line.map(vec)));
+ note('');refresh();
+ }catch{note(window.Astronomy?'Stars unavailable. Solar system only. Reload to retry.':'Sky data unavailable. Reload to retry.')}
+}
+function refresh(){
+ if(!window.Astronomy||$('viewer').hidden)return;
+ const t=new Date(Date.now()+Number($('offset').value)*3600000),o=new Astronomy.Observer(...observer,0),rot=Astronomy.Rotation_EQJ_HOR(t,o).rot;
+ $('stamp').textContent=place+' · '+t.toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'});
+ $('position').textContent=place+' · '+observer.map(n=>n.toFixed(2)+'°').join(', ');
+ function horizontal(v){
+ const [n,west,u]=[0,1,2].map(i=>rot[0][i]*v[0]+rot[1][i]*v[1]+rot[2][i]*v[2]);
+ return {az:wrap(Math.atan2(-west,n)/D),alt:Math.asin(clamp(u,-1,1))/D};
+ }
+ const bodies=['Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Sun'].map(name=>{
+ const e=Astronomy.Equator(name,t,o,true,true),p=Astronomy.Horizon(t,o,e.ra,e.dec);
+ return {name,id:name,az:p.azimuth,alt:p.altitude,con:name==='Moon'?'Moon':name==='Sun'?'Star':'Planet',body:true}
+ });
+ objects=bodies.concat(catalog.map(s=>({...s,...horizontal(s.v)})));
+ for(const l of patterns)l.coords=l.map(horizontal);
+ if(focus)focus=objects.find(s=>s.id===focus.id);
+ if($('search').open)list();draw();
+}
+function resize(){
+ w=innerWidth;h=innerHeight;cx=w/2;cy=h*.46;
+ const px=Math.min(devicePixelRatio,2);cv.width=w*px;cv.height=h*px;ctx.setTransform(px,0,0,px,0,0);draw()
+}
+function dir(a){return ['N','NE','E','SE','S','SW','W','NW'][Math.round(a/45)%8]}
+function draw(){
+ if(raf||$('viewer').hidden)return;
+ raf=requestAnimationFrame(render)
+}
+function render(){
+ raf=0;F=Math.min(w,h)*.77*scale;
+ const c=ctx,ca=Math.cos(alt*D),sa=Math.sin(alt*D);
+ function project(p){
+ const a=delta(p.az-az)*D,b=p.alt*D,cb=Math.cos(b),sb=Math.sin(b),d=cb*Math.cos(a),z=d*ca+sb*sa;
+ if(z<.13)return null;return [cx+F*cb*Math.sin(a)/z,cy-F*(sb*ca-d*sa)/z];
+ }
+ const bg=c.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#020510');bg.addColorStop(1,'#102742');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ function path(line,color){
+ let prev=null;c.strokeStyle=color;c.beginPath();
+ for(const v of line){const p=v.alt>=0?project(v):null;if(p&&prev&&Math.abs(prev[0]-p[0])<w)c.lineTo(...p);else if(p)c.moveTo(...p);prev=p}c.stroke()
+ }
+ if(drawLines)for(const l of patterns)path(l.coords,'#5283aa66');
+ path(Array.from({length:181},(_,i)=>({az:2*i,alt:0})),'#5fd4ff99');
+ c.font='13px system-ui';c.textAlign='center';c.fillStyle='#6eafcd';
+ for(let a=0;a<360;a+=45){const p=project({az:a,alt:0});if(p)c.fillText(dir(a),p[0],p[1]+18)}
+ visible=[];
+ for(const s of objects){
+ if(s.alt<0)continue;const p=project(s);if(!p||p[0]<0||p[0]>w||p[1]<0||p[1]>h)continue;
+ const [x,y]=p,r=s.body?(s.name==='Moon'||s.name==='Sun'?6:3.5):Math.max(.65,2.5-s.mag*.4);
+ c.fillStyle=s.body?'#ffd797':'#d4e7ff';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+ visible.push({x,y,s});
+ }
+ const labels=[];
+ for(const {x,y,s} of visible){
+ if(s.id===focus?.id){c.strokeStyle='#5fd4ff';c.beginPath();c.arc(x,y,12,0,7);c.stroke()}
+ if(!s.body&&s.mag>1.6&&s.id!==focus?.id)continue;
+ if(labels.some(([a,b])=>Math.abs(a-x)<84&&Math.abs(b-y)<20))continue;
+ labels.push([x,y]);c.fillStyle=s.body?'#ffd797':'#b6cde7';c.fillText(s.name,x,y-12)
+ }
+ c.strokeStyle='#70ddff';c.beginPath();c.arc(cx,cy,9,0,7);c.stroke();
+ $('bearing').textContent=dir(az)+' · '+Math.round(az)%360+'° · '+Math.round(alt)+'° up';
+ const nearest=visible.filter(v=>Math.hypot(v.x-cx,v.y-cy)<17).sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy))[0];
+ const s=focus||nearest?.s;
+ $('title').textContent=s?s.name:'Night sky';
+ $('info').textContent=s?s.con+' · '+dir(s.az)+' '+Math.round(s.az)+'° · '+Math.round(s.alt)+'° altitude'+(s.mag!=null?' · mag '+s.mag:''):'Drag to explore. Tap a dot to identify it.';
+ $('target').textContent='';
+ if(focus){
+ const da=delta(s.az-az),dh=s.alt-alt;
+ $('target').textContent=s.alt<0?'Below the horizon':Math.hypot(da,dh)<3?'On target':(da>0?'Right ':'Left ')+Math.abs(Math.round(da))+'° · '+(dh>0?'up ':'down ')+Math.abs(Math.round(dh))+'°';
+ }
+}
+function list(){
+ const q=$('query').value.trim().toLowerCase();$('results').replaceChildren();
+ const matches=objects.filter(s=>s.name.toLowerCase().includes(q)||s.con.toLowerCase().includes(q)).sort((a,b)=>Number(b.name.toLowerCase()===q)-Number(a.name.toLowerCase()===q)||Number(b.body)-Number(a.body)||Number(b.alt>=0)-Number(a.alt>=0)||a.mag-b.mag);
+ for(const s of matches.slice(0,60)){
+ const b=document.createElement('button'),caption=document.createElement('small');b.textContent=s.name;caption.textContent=dir(s.az)+' · '+Math.round(s.alt)+'°';b.append(caption);
+ b.onclick=()=>{focus=s;if(!following&&s.alt>=0){az=s.az;alt=s.alt}$('search').close();draw()};$('results').append(b)
+ }
+ if(!matches.length)$('results').textContent='No matches in this catalog.';
+}
+$('find').onclick=()=>{$('query').value='';list();$('search').showModal()};
+$('query').oninput=list;
+$('config').onclick=()=>$('settings').showModal();
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('zoom').onclick=()=>{scale=scale===1?2:1;$('zoom').textContent=scale===1?'Zoom in':'Zoom out';draw()};
+$('lines').onclick=()=>{drawLines=!drawLines;$('lines').classList.toggle('on',drawLines);draw()};
+$('offset').onchange=()=>{focus=null;refresh()};
+$('trim').oninput=()=>{$('deg').textContent=$('trim').value+'°'};
+$('gps').onclick=$('here').onclick=()=>{
+ if($('settings').open)$('settings').close();
+ const fail=()=>note('Location unavailable. Using '+place+'.');
+ if(!navigator.geolocation)return fail();
+ note('Locating…');navigator.geolocation.getCurrentPosition(p=>{observer=[p.coords.latitude,p.coords.longitude];place='My location';note('');refresh()},fail,{timeout:10000})
+};
+$('home').onclick=()=>{observer=[40.69,-73.99];place='Brooklyn';refresh()};
+let drag;
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY,az,alt];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!drag)return;const [x,y,a,b]=drag;if(Math.hypot(e.clientX-x,e.clientY-y)<5)return;manual();focus=null;az=wrap(a-(e.clientX-x)/F/D);alt=clamp(b+(e.clientY-y)/F/D,0,90);draw()};
+cv.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<6){
+ const dist=p=>Math.hypot(e.clientX-p.x,e.clientY-p.y);
+ const hit=visible.sort((a,b)=>dist(a)-dist(b))[0];focus=hit&&dist(hit)<24?hit.s:null;draw()
+}drag=null};
+cv.onpointercancel=()=>drag=null;
+function manual(){
+ if(following)note('');
+ following=false;window.removeEventListener('deviceorientation',orient);window.removeEventListener('deviceorientationabsolute',orient);
+ $('point').textContent='Point phone';$('point').classList.remove('on');
+}
+function orient(e){
+ if(!following||e.alpha==null||e.beta==null||e.gamma==null)return;
+ if(e.type==='deviceorientation'&&'ondeviceorientationabsolute' in window&&!e.absolute&&e.webkitCompassHeading==null)return;
+ if(!e.absolute&&!(e.webkitCompassHeading>=0&&e.webkitCompassHeading!=null))return;
+ const b=e.beta*D,g=e.gamma*D;
+ const fy=Math.sin(b)*Math.cos(g),fx=-Math.sin(g);
+ if(Math.hypot(fx,fy)<.03)return;
+ const angle=Math.atan2(fx,fy)/D;
+ if(baseYaw===null)baseYaw=e.absolute?0:wrap(e.webkitCompassHeading+e.alpha);
+ const heading=wrap(baseYaw-e.alpha+angle+Number($('trim').value));
+ const pitch=Math.asin(clamp(-Math.cos(b)*Math.cos(g),-1,1))/D;
+ const mix=lastSensor ? .23 : 1;az=wrap(az+mix*delta(heading-az));alt+=mix*(pitch-alt);lastSensor=Date.now();draw()
+}
+$('point').onclick=async()=>{
+ if(following){manual();note('');return}
+ const fail=()=>{manual();note('Compass unavailable. Drag to look around or use Find.')};
+ try{
+ const E=window.DeviceOrientationEvent;
+ if(!E||E.requestPermission&&await E.requestPermission()!=='granted')return fail();
+ following=true;baseYaw=null;lastSensor=0;
+ $('point').textContent='Manual';$('point').classList.add('on');note('Hold upright. Adjust compass in Settings. Avoid pointing at the Sun.');
+ window.addEventListener('deviceorientationabsolute',orient);window.addEventListener('deviceorientation',orient);
+ setTimeout(()=>{if(following&&!lastSensor)fail()},3500);
+ }catch{fail()}
+};
+window.onresize=resize;setInterval(()=>{if(!document.hidden)refresh()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+mode();
+</script></body></html>
