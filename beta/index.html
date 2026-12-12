@@ -460,7 +460,7 @@ $('tabs').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;
 let b0='layers';
 const mob=()=>innerWidth<=720;
 function sheet(open){$('panel').classList.toggle('closed',!open);mpad()}
-function mpad(){try{map.easeTo({padding:{right:!mob()&&!$('panel').classList.contains('closed')?372:0,bottom:mob()?70:0,top:0,left:0},duration:400})}catch(e){}}
+function mpad(){try{map.setPadding({right:!mob()&&!$('panel').classList.contains('closed')?372:0,bottom:mob()?70:0,top:0,left:0})}catch(e){}}
 addEventListener('resize',mpad);map.once('load',mpad);
 function peek(){if(mob())sheet(false)}
 if(mob())sheet(false);
