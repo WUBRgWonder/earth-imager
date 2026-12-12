@@ -110,6 +110,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
   <div id="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-p="layers">Layers</button>
     <button role="tab" aria-selected="false" data-p="tour">Tour</button>
+    <button role="tab" aria-selected="false" data-p="live">Live Earth</button>
     <button role="tab" aria-selected="false" data-p="compare">Compare</button>
     <button role="tab" aria-selected="false" data-p="sats">Satellites</button>
     <button role="tab" aria-selected="false" data-p="events">Events</button>
@@ -148,6 +149,12 @@ input[type=range]{flex:1;accent-color:var(--acc)}
     </div>
     <div id="cats"></div>
     <div id="spots"></div>
+  </section>
+
+  <section class="pane" id="p-live" hidden>
+    <h2>Real photos of the whole planet</h2>
+    <p>Not mosaics. Each frame is one photo of the full disk of Earth, taken at a single moment.</p>
+    <div id="lvSrc"></div>
   </section>
 
   <section class="pane" id="p-compare" hidden>
@@ -201,6 +208,35 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 @media(max-width:720px){#hud{display:none}#card{top:70px;left:8px;right:8px;max-width:none}.maplibregl-ctrl-bottom-right{bottom:calc(52vh + 8px)}}
 </style>
 <div id="hud">—</div>
+
+<style>
+#live{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 45%,#0b1424,#000 70%);display:flex;flex-direction:column;align-items:center;padding:12px}
+#live[hidden]{display:none}
+.lvTop{width:100%;max-width:900px;display:flex;align-items:center;gap:10px}
+.lvTop h3{margin:0;font-size:22px;line-height:1.1;flex:1}
+.lvTop small{display:block;color:var(--dim);font-size:13px;font-weight:400}
+#lvClose{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:20px}
+.lvStage{flex:1;width:100%;display:grid;place-items:center;min-height:0;position:relative}
+#lvImg{max-width:100%;max-height:100%;aspect-ratio:1;object-fit:contain;border-radius:50%;filter:drop-shadow(0 0 40px rgba(95,212,255,.25))}
+#lvLoad{position:absolute;color:var(--dim);font-size:14px}
+.lvCtl{width:100%;max-width:900px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#lvTime{font-variant-numeric:tabular-nums;font-size:14px;min-width:150px}
+#lvTxt{width:100%;max-width:900px;margin:8px 0 0;font-size:13px;color:var(--dim)}
+#lvTxt a{color:var(--acc)}
+</style>
+<div id="live" hidden role="dialog" aria-label="Live Earth viewer">
+  <div class="lvTop"><h3 id="lvT">Live Earth<small id="lvS"></small></h3><button id="lvClose" aria-label="Close">×</button></div>
+  <div class="lvStage"><img id="lvImg" alt="Full-disk photo of Earth"><div id="lvLoad"></div></div>
+  <div class="lvCtl">
+    <button class="btn on" id="lvPlay">Pause</button>
+    <input type="range" id="lvR" min="0" max="0" value="0" aria-label="Frame">
+    <span id="lvTime"></span>
+  </div>
+  <div class="lvCtl" id="lvDay" style="margin-top:6px">
+    <button class="btn" id="lvPrevD">‹ Previous day</button><button class="btn" id="lvNextD">Next day ›</button><button class="btn" id="lvHere">Show this spot on globe</button>
+  </div>
+  <p id="lvTxt"></p>
+</div>
 <div id="card"><small id="cCat"></small><h3 id="cT"></h3><p id="cD"></p></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
@@ -254,7 +290,21 @@ const SPOTS=[
  ['Mont-Saint-Michel','Human-made',48.6361,-1.5115,15,'Tidal island abbey off Normandy.'],
  ['Hong Kong','Human-made',22.29,114.17,12,'Skyscrapers packed between harbor and mountains.'],
  ['Bora Bora','Water',-16.5004,-151.7415,12,'Volcanic peak in a lagoon ringed by reef.'],
- ['Shark Bay','Water',-26,113.6,8.5,'Seagrass banks and stromatolites, some of the oldest life forms on Earth.']
+ ['Shark Bay','Water',-26,113.6,8.5,'Seagrass banks and stromatolites, some of the oldest life forms on Earth.'],
+ ['Great Wall at Mutianyu','Landmarks',40.4319,116.5704,17.5,'Visible here at full zoom. The "seen from space" claim is a myth: it is only about 6 m wide.'],
+ ['Taj Mahal','Landmarks',27.1751,78.0421,17,'White marble mausoleum on the Yamuna, Agra.'],
+ ['Colosseum','Landmarks',41.8902,12.4922,17.5,'Rome\'s amphitheater, opened in 80 AD.'],
+ ['Eiffel Tower','Landmarks',48.8584,2.2945,17.5,'Look for its long shadow across the Champ de Mars.'],
+ ['Burj Khalifa','Landmarks',25.1972,55.2744,16.5,'At 828 m, the tallest building on Earth. Its shadow gives it away.'],
+ ['Statue of Liberty','Landmarks',40.6892,-74.0445,18,'The star-shaped fort base is easy to spot.'],
+ ['Golden Gate Bridge','Landmarks',37.8199,-122.4783,15,'2.7 km span across the Golden Gate strait.'],
+ ['Machu Picchu','Landmarks',-13.1631,-72.545,17,'Inca citadel on a ridge 2,430 m up in the Andes.'],
+ ['Angkor Wat','Landmarks',13.4125,103.867,15.5,'The largest religious monument on Earth, ringed by a 190 m moat.'],
+ ['Stonehenge','Landmarks',51.1789,-1.8262,18.5,'5,000-year-old stone circle on Salisbury Plain.'],
+ ['Sydney Opera House','Landmarks',-33.8568,151.2153,17.5,'The sail shells read clearly from above.'],
+ ['Christ the Redeemer','Landmarks',-22.9519,-43.2105,18.5,'Atop Corcovado above Rio. Spot the cross shape.'],
+ ['Chichen Itza','Landmarks',20.6843,-88.5678,17.5,'El Castillo pyramid in the Yucatan.'],
+ ['Nazca Hummingbird','Landmarks',-14.6923,-75.1489,17.5,'A 93 m geoglyph scratched into the Peruvian desert about 2,000 years ago.']
 ];
 
 const $=id=>document.getElementById(id);
@@ -515,6 +565,53 @@ function openEv(i){
   showCard(k[0]+' · '+day,e.t,(e.m?e.m+'. ':'')+`Showing NOAA-20 imagery from ${day}. Zoom in, or step the date to watch it change.`,15000);
 }
 $('evBtn').onclick=e=>{showEv=!showEv;e.target.classList.toggle('on',showEv);for(const id of ['ev','evtr'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',showEv?'visible':'none')};
+
+/* ---------- Live Earth: DSCOVR EPIC + GOES full disk ---------- */
+const LV={
+ epic:{n:'DSCOVR EPIC',s:'1.5 million km away, at the Sun-Earth L1 point',c:'#ffd34d',d:'NASA\'s EPIC camera rides on NOAA\'s DSCOVR spacecraft, parked where Earth\'s and the Sun\'s gravity balance. It always faces the sunlit side, so a day of frames shows the planet rotating. Images post about a day after capture.',l:'https://epic.gsfc.nasa.gov'},
+ east:{n:'GOES-East',sat:'GOES19',s:'GOES-19, 35,786 km above the Americas',c:'#5fd4ff',d:'Geostationary weather satellite that hovers over one spot and photographs the full disk every 10 minutes. GeoColor shows true color by day and city lights by night, so you can watch the terminator sweep across. Frames are about 30 minutes old.',l:'https://www.star.nesdis.noaa.gov/GOES/'},
+ west:{n:'GOES-West',sat:'GOES18',s:'GOES-18, 35,786 km above the Pacific',c:'#4dd0a8',d:'The western twin, covering the Pacific from Asia to the Americas, a new full disk every 10 minutes.',l:'https://www.star.nesdis.noaa.gov/GOES/'}
+};
+$('lvSrc').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="li" data-k="${k}" style="--c:${v.c}"><i></i><span><b>${v.n}</b><small>${v.s}</small></span><em>Open</em></button>`).join('');
+let lv='epic',lvF=[],lvI=0,lvT=null,lvDay=null,lvTok=0;
+const lvFmt=d=>d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function lvShow(i){if(!lvF.length)return;lvI=(i+lvF.length)%lvF.length;const f=lvF[lvI];$('lvImg').src=f.u;$('lvR').value=lvI;
+  $('lvTime').textContent=lvFmt(f.t)+(f.c?` · over ${f.c.lat.toFixed(0)}°, ${f.c.lon.toFixed(0)}°`:'')}
+function lvPlay(on){clearInterval(lvT);lvT=null;$('lvPlay').textContent=on?'Pause':'Play';$('lvPlay').classList.toggle('on',on);if(on&&lvF.length>1)lvT=setInterval(()=>lvShow(lvI+1),lv==='epic'?600:220)}
+async function lvLoad(){
+  const tok=++lvTok;lvPlay(false);lvF=[];$('lvImg').removeAttribute('src');$('lvLoad').textContent='Loading frames…';
+  const v=LV[lv];$('lvT').firstChild.textContent=v.n+' ';$('lvS').textContent=v.s;
+  $('lvTxt').innerHTML=esc(v.d)+` <a href="${v.l}" target="_blank" rel="noopener">Source</a>`;$('lvDay').style.display=lv==='epic'?'':'none';
+  let F=[];
+  try{
+    if(lv==='epic'){
+      const j=await (await fetch('https://epic.gsfc.nasa.gov/api/natural'+(lvDay?'/date/'+lvDay:''))).json();
+      if(!j.length){$('lvLoad').textContent='No EPIC images that day. Try another.';return}
+      lvDay=j[0].date.slice(0,10);
+      F=j.map(e=>({u:`https://epic.gsfc.nasa.gov/archive/natural/${e.date.slice(0,10).replace(/-/g,'/')}/jpg/${e.image}.jpg`,t:new Date(e.date.replace(' ','T')+'Z'),c:e.centroid_coordinates}));
+    }else{
+      let t=Math.floor((Date.now()-30*60e3)/600e3)*600e3;
+      for(let k=35;k>=0;k--){const d=new Date(t-k*20*60e3),y=d.getUTCFullYear(),doy=Math.floor((Date.UTC(y,d.getUTCMonth(),d.getUTCDate())-Date.UTC(y,0,0))/864e5);
+        const sp=String(y)+String(doy).padStart(3,'0')+pad(d.getUTCHours())+pad(d.getUTCMinutes());
+        F.push({u:`https://cdn.star.nesdis.noaa.gov/${v.sat}/ABI/FD/GEOCOLOR/${sp}_${v.sat}-ABI-FD-GEOCOLOR-678x678.jpg`,t:d})}
+    }
+  }catch(e){$('lvLoad').textContent='Feed unavailable right now.';return}
+  let n=0;const ok=await Promise.all(F.map(f=>new Promise(r=>{const im=new Image();im.onload=()=>{n++;if(tok===lvTok)$('lvLoad').textContent=`Loading frames ${n}/${F.length}`;r(true)};im.onerror=()=>r(false);im.src=f.u})));
+  if(tok!==lvTok)return;
+  lvF=F.filter((f,i)=>ok[i]);$('lvLoad').textContent=lvF.length?'':'No frames available right now.';
+  $('lvR').max=Math.max(0,lvF.length-1);lvShow(lv==='epic'?0:lvF.length-1);lvPlay(true);
+}
+function lvOpen(k){lv=k;lvDay=null;$('live').hidden=false;$('lvClose').focus();lvLoad()}
+function lvClose(){$('live').hidden=true;lvPlay(false);lvTok++}
+$('lvSrc').addEventListener('click',e=>{const b=e.target.closest('.li');if(b)lvOpen(b.dataset.k)});
+$('lvClose').onclick=lvClose;
+$('lvPlay').onclick=()=>lvPlay(!lvT);
+$('lvR').addEventListener('input',e=>{lvPlay(false);lvShow(+e.target.value)});
+const lvShift=n=>{if(!lvDay)return;const d=new Date(lvDay+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);if(d>new Date())return;lvDay=d.toISOString().slice(0,10);lvLoad()};
+$('lvPrevD').onclick=()=>lvShift(-1);$('lvNextD').onclick=()=>lvShift(1);
+$('lvHere').onclick=()=>{const f=lvF[lvI];if(!f||!f.c)return;lvClose();stopSpin();pickBase('viirs');setDate(lvDay);map.flyTo({center:[f.c.lon,f.c.lat],zoom:2.2,pitch:0,bearing:0,duration:3000})};
+window.addEventListener('keydown',e=>{if($('live').hidden)return;e.stopImmediatePropagation();
+  if(e.key==='Escape')lvClose();if(e.key==='ArrowRight'){lvPlay(false);lvShow(lvI+1)}if(e.key==='ArrowLeft'){lvPlay(false);lvShow(lvI-1)}if(e.key===' '){e.preventDefault();lvPlay(!lvT)}},true);
 
 map.on('load',()=>{setBase(base);spinStep()});
 map.on('error',e=>console.warn(e&&e.error&&e.error.message));
