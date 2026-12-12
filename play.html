@@ -149,7 +149,7 @@ a{color:var(--acc)}
     <div id="gmap"></div>
     <div class="gbar"><span class="who" id="wWho">Tap the map to place your pin</span><button class="btn" id="gBig">Expand</button><button class="btn pri" id="gGo" disabled>Guess</button></div>
   </div>
-  <div id="reveal"><small id="rC"></small><h3 id="rT"></h3><p id="rD"></p><div class="res" id="rRes"></div><button class="btn acc" id="rNext">Next round</button></div>
+  <div id="reveal"><small id="rC"></small><h3 id="rT"></h3><p id="rD"></p><div class="res" id="rRes"></div><a id="explore" class="btn" target="_blank" rel="noopener">Explore on globe ↗</a><button class="btn acc" id="rNext">Next round</button></div>
   <div id="pass"><div><p class="muted">No peeking</p><h3 id="passT"></h3><p class="muted" id="passS"></p><button class="btn pri" id="passGo" style="margin-top:14px">I'm ready</button></div></div>
 </section>
 
@@ -442,7 +442,7 @@ function woeReveal(){
   W.hist.push({p,g:W.guess.slice()});
   $('rC').textContent=p[4];$('rT').textContent=p[0];$('rD').textContent=p[5];
   $('rRes').innerHTML=W.guess.map((g,i)=>`<div style="--c:${PC[i]}"><span>${esc(W.names[i])} · ${g.km<1?'<1':fmtK(g.km)} km</span><b>+${fmtK(g.pts)}</b></div><div class="bar" style="--c:${PC[i]};padding:0;background:rgba(255,255,255,.1)"><i style="width:${g.pts/50}%"></i></div>`).join('');
-  $('rNext').textContent=W.round<W.n-1?'Next round':'See results';$('hintBar').innerHTML='';
+  $('explore').href='./#v='+[p[1],p[2],p[3],0,0].join(',')+'&b=esri';$('rNext').textContent=W.round<W.n-1?'Next round':'See results';$('hintBar').innerHTML='';
   $('reveal').classList.add('on');
   $('wScore').innerHTML=W.names.map((nm,i)=>`<span style="color:${PC[i]}">${esc(nm)}</span> <b>${fmtK(W.score[i])}</b>`).join(' · ');
   vmap.setMinZoom(1);vmap.easeTo({zoom:p[3]-1,duration:1200});
@@ -466,13 +466,14 @@ const rank=s=>s>=22000?'Orbital genius':s>=17000?'Seasoned navigator':s>=11000?'
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied. Paste it to your opponent.')}catch(e){prompt('Copy your result',t)}}
 
 /* ======================== LANDMARK BLITZ ======================== */
+let loadTimer,roundToken=0;
 let B=null,bmap=null,bTick=null;
 function blStart(daily){
   const r=daily?seeded('bl'+today):Math.random;
   B={daily,r,round:0,set:shuffle(LM,r).slice(0,10),score:0,streak:0,best:0,right:0,hist:[]};
   show('bl');
   if(!bmap)bmap=new maplibregl.Map({container:'bmap',style:style(false,false),center:[0,0],zoom:3,interactive:false,attributionControl:{compact:true}});
-  setTimeout(()=>{bmap.resize();blRound()},50);
+  const game=B;setTimeout(()=>{if(B===game&&!B.lock){bmap.resize();blRound()}},50);
 }
 function blRound(){
   const p=B.set[B.round];B.lock=false;$('bFlash').classList.remove('on');
@@ -482,10 +483,19 @@ function blRound(){
   $('bRound').innerHTML=`Round <b>${B.round+1}</b>/10`;$('bScore').innerHTML=`Score <b>${fmtK(B.score)}</b>`;
   $('bStreak').innerHTML=`Streak <b>${B.streak}</b>${mult()>1?' · x'+mult():''}`;
   bmap.jumpTo({center:[p[2],p[1]],zoom:Math.min(p[3]+1.5,19),bearing:0});
+  const token=++roundToken;
+  B.lock=true;$('bTimer').style.width='100%';$('bRound').textContent='Loading…';
+  $('bOpts').inert=true;
+  clearTimeout(loadTimer);
+  loadTimer=setTimeout(()=>{if(token===roundToken)$('bRound').textContent='Slow imagery…'},8000);
+  bmap.once('idle',()=>{
+  if(token!==roundToken)return;
+  clearTimeout(loadTimer);B.lock=false;$('bOpts').inert=false;
+  $('bRound').textContent='Round '+(B.round+1)+'/10';
   const T=15000,t0=performance.now();B.t0=t0;
-  bmap.once('idle',()=>{if(B.lock||B.t0!==t0)return;bmap.easeTo({zoom:p[3]-3.5,duration:T,easing:n=>n})});
+  bmap.easeTo({zoom:p[3]-3.5,duration:T,easing:n=>n});
   cancelAnimationFrame(bTick);
-  const tick=()=>{const left=Math.max(0,1-(performance.now()-t0)/T);$('bTimer').style.width=(left*100)+'%';if(B.lock)return;if(left<=0){blAnswer(null);return}bTick=requestAnimationFrame(tick)};tick();
+  const tick=()=>{const left=Math.max(0,1-(performance.now()-t0)/T);$('bTimer').style.width=(left*100)+'%';if(B.lock)return;if(left<=0){blAnswer(null);return}bTick=requestAnimationFrame(tick)};tick();});
 }
 const mult=()=>B.streak>=5?2:B.streak>=3?1.5:1;
 $('bOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!B.lock)blAnswer(b)});
@@ -497,7 +507,7 @@ function blAnswer(btn){
   B.hist.push({p,ok,pts});$('bScore').innerHTML=`Score <b>${fmtK(B.score)}</b>`;$('bStreak').innerHTML=`Streak <b>${B.streak}</b>`;
   $('bfT').textContent=ok?`+${pts}`:btn?'Not quite':'Time\'s up';$('bfD').textContent=p[0]+'. '+p[5];$('bFlash').classList.add('on');
   bmap.easeTo({zoom:p[3]-1,duration:1500});
-  setTimeout(()=>{if(B.round<9){B.round++;blRound()}else blEnd()},2600);
+  const token=roundToken;setTimeout(()=>{if(token!==roundToken)return;if(B.round<9){B.round++;blRound()}else blEnd()},2600);
 }
 function blEnd(){
   const s=st('bl-stats')||{best:0,played:0};s.played++;s.best=Math.max(s.best,B.score);st('bl-stats',s);
@@ -508,7 +518,7 @@ function blEnd(){
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" id="eShare">Copy result</button><button class="btn pri" id="eAgain">Practice again</button><button class="btn" id="eHome">Home</button></div>`;
   show('end');$('eShare').onclick=()=>copy(share);$('eAgain').onclick=()=>blStart(false);$('eHome').onclick=()=>{show('home');stats()};
 }
-$('bQuit').onclick=()=>{if(B){B.lock=true;cancelAnimationFrame(bTick)}show('home');stats()};
+$('bQuit').onclick=()=>{roundToken++;clearTimeout(loadTimer);bmap?.stop();if(B){B.lock=true;cancelAnimationFrame(bTick)}show('home');stats()};
 
 /* ======================== TRADLE FROM ORBIT ======================== */
 const CONT={Africa:'af',Asia:'as',Europe:'eu','North America':'na','South America':'sa',Oceania:'oc'};

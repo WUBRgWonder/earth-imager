@@ -280,10 +280,10 @@ async function getTLE(){
 }
 async function loadSats(){
   let txt;try{txt=await getTLE()}catch(e){prog(100,'Satellite data is unavailable right now. Try again in a few minutes.');return}
-  const L=txt.split(/\r?\n/);const out=[];
+  const lines=[];const L=txt.split(/\r?\n/);const out=[];
   for(let i=0;i+2<L.length;i+=3){
     const n=L[i].trim(),a=L[i+1],b=L[i+2];if(!a||a[0]!=='1')continue;
-    try{const rec=satellite.twoline2satrec(a,b);if(rec.error)continue;const s={n,rec,id:+a.slice(2,7),mm:+b.slice(52,63),yr:+a.slice(9,11)};s.yr=s.yr>56?1900+s.yr:2000+s.yr;out.push(s)}catch(e){}
+    try{const rec=satellite.twoline2satrec(a,b);if(rec.error)continue;const s={n,rec,id:+a.slice(2,7),mm:+b.slice(52,63),yr:+a.slice(9,11)};s.yr=s.yr>56?1900+s.yr:2000+s.yr;out.push(s);lines.push([a,b])}catch(e){}
     if(i%3000===0){prog(60+i/L.length*35,`Reading ${fmt(out.length)} orbits…`);await new Promise(r=>setTimeout(r,0))}
   }
   S=out;N=S.length;
@@ -301,6 +301,7 @@ async function loadSats(){
   pts.frustumCulled=false;scene.add(pts);
   for(let k=0;k<N;k+=4000)propRange(k,Math.min(N,k+4000),new Date(simT));
   geo.attributes.position.needsUpdate=true;
+  startOrbitWorker(lines);
   buildUI();prog(100,'');$('load').classList.add('done');
 }
 function toScene(e,o,j){o[j]=e.x/R;o[j+1]=e.z/R;o[j+2]=-e.y/R}
@@ -424,10 +425,40 @@ if(mob())sheet(false);
 function sunDir(t){const n=t/864e5+2440587.5-2451545,L=(280.46+.9856474*n)*D2R,g=(357.528+.9856003*n)*D2R,lam=L+(1.915*Math.sin(g)+.02*Math.sin(2*g))*D2R,eps=(23.439-4e-7*n)*D2R;
   const e={x:Math.cos(lam),y:Math.cos(eps)*Math.sin(lam),z:Math.sin(eps)*Math.sin(lam)},f=satellite.eciToEcf(e,satellite.gstime(new Date(t))),o=[];toScene({x:f.x*R,y:f.y*R,z:f.z*R},o,0);return new THREE.Vector3(o[0],o[1],o[2]).normalize()}
 let last=performance.now(),tInfo=0,tSun=0;
+let orbitWorker=null,pending=false,nextSample=0,blend=null;
+function startOrbitWorker(lines){
+  try{
+    orbitWorker=new Worker('orbit-worker.js');
+    orbitWorker.onerror=()=>{orbitWorker?.terminate();orbitWorker=null;blend=null};
+    orbitWorker.onmessage=({data})=>{
+      pending=false;
+      if(data.warp!==warp||document.hidden)return;
+      const start=performance.now();
+      blend={from:pos.slice(),to:data.xyz,start,ms:warp===1?250:65,rate:warp};
+    };
+    orbitWorker.postMessage({lines});
+  }catch{orbitWorker?.terminate();orbitWorker=null}
+}
+function updateOrbits(now){
+  if(!orbitWorker){
+    const end=Math.min(N,cursor+Math.ceil(N/(warp>1?12:36)));
+    propRange(cursor,end,new Date(simT));cursor=end>=N?0:end;
+  }else{
+    if(!pending&&now>=nextSample){
+      pending=true;nextSample=now+(warp===1?400:80);
+      orbitWorker.postMessage({time:simT,warp});
+    }
+    if(!blend||blend.rate!==warp)return;
+    const f=Math.max(0,Math.min(1,(now-blend.start)/blend.ms));
+    for(let i=0;i<pos.length;i++)pos[i]=blend.from[i]+(blend.to[i]-blend.from[i])*f;
+    if(f===1)blend=null;
+  }
+  geo.attributes.position.needsUpdate=true;
+}
 function loop(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;
   simT+=dt*1000*warp;if(warp===1)simT=Date.now();
-  if(N){const chunk=Math.ceil(N/(warp>1?6:24));const b=Math.min(N,cursor+chunk);propRange(cursor,b,new Date(simT));cursor=b>=N?0:b;geo.attributes.position.needsUpdate=true}
+  if(N&&!document.hidden)updateOrbits(now);
   if((tSun+=dt)>.5){tSun=0;U.sun.value.copy(sunDir(simT));$('clock').innerHTML=`<b>${fmt(N)}</b> satellites · ${new Date(simT).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}${warp>1?' · '+warp+'×':''}`}
   if(sel!==null){selDot.position.set(pos[sel*3],pos[sel*3+1],pos[sel*3+2]);selDot.lookAt(camera.position);const s=Math.max(.6,rad*.35);selDot.scale.set(s,s,s);if((tInfo+=dt)>.5){tInfo=0;info()}}
   camUpdate(dt);renderer.render(scene,camera);requestAnimationFrame(loop);

@@ -32,7 +32,15 @@ button{cursor:pointer}
 #map2{z-index:1;pointer-events:none;clip-path:inset(0 0 0 50%)}
 #map2[hidden]{display:none}
 </style>
-</head>
+<style>
+[hidden]{display:none!important}
+body header .hb,body .chips button,body #cats button,body .btn,body #progress{min-height:44px}
+header a.hb{display:grid;place-items:center;text-decoration:none;color:#5fd4ff}
+body #discover{color:#5fd4ff}body #card:not(.show){pointer-events:none;visibility:hidden}body #card.show{pointer-events:auto}
+#actions{margin-top:8px}#progress{padding-top:12px;cursor:pointer;color:#5fd4ff}
+@media(max-width:720px){body header{justify-content:space-between;width:calc(100vw - 16px);padding:4px 6px;gap:4px}body header .hb{font-size:12px;padding:0 7px}body header h1{font-size:14px}body #tog{height:44px;margin-bottom:-22px}body #tabs{position:relative}body #tog:before{margin:-14px auto 0}}
+@media(max-width:360px){body header h1 span{display:none}}
+</style></head>
 <body>
 <div id="map"></div>
 <div id="map2" hidden></div>
@@ -75,6 +83,8 @@ body.cinema #cine,body.cinema #cineX{display:block}
 </style>
 <header>
   <div><h1>Earth <span>Imager</span></h1><div id="src">Loading globe…</div></div>
+  <a class="hb" href="weather.html">Weather</a>
+  <button class="hb" id="discover">Surprise me</button>
   <button class="hb" id="share" aria-haspopup="menu" aria-expanded="false">Share</button>
   <div id="shm" role="menu" hidden><button role="menuitem" id="shView"><b>Share this view</b><small>Opens exactly what you see</small></button><button role="menuitem" id="shCh"><b>Challenge a friend</b><small>Can they find this spot?</small></button></div>
 </header>
@@ -179,6 +189,8 @@ header{position:fixed}
       <a class="view" href="space.html"><span class="vi sp"></span><span><b>Space</b><small>Every satellite in orbit, live in 3D</small></span></a>
       <a class="view" href="poles.html"><span class="vi po"></span><span><b>Poles</b><small>Arctic and Antarctic up close</small></span></a>
     </div>
+    <button id="dailySpot" class="btn">Today’s discovery</button>
+    <details><summary id="progress"></summary><div id="saved"></div></details>
     <h2>Base imagery</h2>
     <div id="bases"></div>
     <div class="row" id="dateRow">
@@ -243,7 +255,7 @@ header{position:fixed}
   <section class="pane" id="p-sats" hidden>
     <a class="view wide" href="space.html"><span class="vi sp"></span><span><b>See every satellite</b><small>15,000+ in orbit, in the 3D Space view</small></span></a>
     <h2>Live satellites</h2>
-    <div class="row"><button class="btn on" id="satBtn">Show on globe</button><button class="btn" id="follow">Follow selected</button></div>
+    <div class="row"><button class="btn" id="satBtn">Show on globe</button><button class="btn" id="follow">Follow selected</button></div>
     <div id="satInfo" style="font-size:13px;color:var(--dim);margin-bottom:8px">Loading orbits…</div>
     <div id="satList"></div>
     <h2>ISS passes you can see</h2>
@@ -255,7 +267,7 @@ header{position:fixed}
 
   <section class="pane" id="p-events" hidden>
     <h2>Happening now</h2>
-    <div class="row"><button class="btn on" id="evBtn">Show on globe</button><span id="evN" style="font-size:13px;color:var(--dim)">Loading NASA events…</span></div>
+    <div class="row"><button class="btn" id="evBtn">Show on globe</button><span id="evN" style="font-size:13px;color:var(--dim)">Loading NASA events…</span></div>
     <div id="evCats" class="chips"></div>
     <div id="evList"></div>
     <p style="font-size:13px;color:var(--dim)">From NASA EONET, open events in the last 30 days. Tapping one flies there and switches to that day's satellite view.</p>
@@ -306,7 +318,7 @@ header{position:fixed}
   </div>
   <p id="lvTxt"></p>
 </div>
-<div id="card"><small id="cCat"></small><h3 id="cT"></h3><p id="cD"></p></div>
+<div id="card"><small id="cCat"></small><h3 id="cT"></h3><p id="cD"></p><div id="actions" hidden><button class="btn" id="save">Save</button> <button class="btn" id="again">Next</button> <button class="btn" id="challenge">Challenge</button></div></div>
 
 <style>
 header{top:calc(12px + env(safe-area-inset-top))}
@@ -441,16 +453,32 @@ const step=n=>{const d=new Date(date+'T12:00');d.setDate(d.getDate()+n);if(d<=ne
 $('dPrev').onclick=()=>step(-1);$('dNext').onclick=()=>step(1);
 
 /* spin */
-let spin=true,busy=false;
+let spin=!matchMedia('(prefers-reduced-motion: reduce)').matches,busy=false,spinFrame=0;
+$('spin').classList.toggle('on',spin);
 function spinStep(){
-  if(!spin||busy||map.getZoom()>4.5)return;
+  // Finish the current MapLibre event before scheduling another camera move.
+  cancelAnimationFrame(spinFrame);
+  spinFrame=requestAnimationFrame(()=>{
+  if(document.hidden||!spin||busy||map.isMoving()||map.getZoom()>4.5)return;
   const c=map.getCenter();c.lng-=6;
-  map.easeTo({center:c,duration:1000,easing:n=>n});
+  map.easeTo({center:c,duration:1000,easing:n=>n,essential:true});
+  });
 }
-map.on('mousedown',()=>busy=true);map.on('touchstart',()=>busy=true);
-map.on('dragend',()=>{busy=false;spinStep()});map.on('pitchend',()=>{busy=false;spinStep()});
-map.on('rotateend',()=>{busy=false;spinStep()});
+let resumeTimer;
+function touchStart(){
+  clearTimeout(resumeTimer);busy=true;
+  if(tourT)$('tourBtn').click();
+}
+function release(){
+  clearTimeout(resumeTimer);
+  resumeTimer=setTimeout(()=>{busy=false;if(!map.isMoving())spinStep()},1800);
+}
+for(const event of ['mousedown','touchstart','dragstart','rotatestart','pitchstart'])map.on(event,touchStart);
+for(const event of ['mouseup','touchend','touchcancel','dragend','rotateend','pitchend'])map.on(event,release);
+window.addEventListener('pointerup',()=>{if(busy)release()});
+window.addEventListener('pointercancel',()=>{if(busy)release()});
 map.on('moveend',spinStep);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)release()});
 $('spin').onclick=e=>{spin=!spin;e.target.classList.toggle('on',spin);busy=false;spinStep()};
 
 let globe=true;
@@ -469,7 +497,7 @@ $('tabs').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;
   {const was=b0===p&&!$('panel').classList.contains('closed');sheet(!was)}b0=p;});
 let b0='layers';
 const mob=()=>innerWidth<=720;
-function sheet(open){$('panel').classList.toggle('closed',!open);mpad()}
+function sheet(open){if($('panel').classList.contains('closed')!==open)return;$('panel').classList.toggle('closed',!open);mpad()}
 function mpad(){try{map.setPadding({right:!mob()&&!$('panel').classList.contains('closed')?372:0,bottom:mob()?130:0,top:0,left:0})}catch(e){}}
 addEventListener('resize',mpad);map.once('load',mpad);
 function peek(){if(mob())sheet(false)}
@@ -495,11 +523,15 @@ $('cats').addEventListener('click',e=>{if(e.target.dataset.c){cat=e.target.datas
 $('spots').addEventListener('click',e=>{const b=e.target.closest('.spot');if(b)fly(+b.dataset.i)});
 let cardT;
 function fly(i){
-  peek();cur=i;const s=SPOTS[i];spin=false;$('spin').classList.remove('on');
+  stopSpin();
+  if(follow)$('follow').click();
+  if(cmp)setCmp(false);
+  logVisit(i);
+  peek();cur=i;const s=SPOTS[i];
   if(BASES.find(b=>b.id===base).max<12){setBase('esri');document.querySelector('#bases input[value=esri]').checked=true}
-  map.flyTo({center:[s[3],s[2]],zoom:s[4],pitch:s[4]>12?50:30,bearing:(i*37)%60-30,duration:6000,curve:1.6,essential:true});
+  map.flyTo({center:[s[3],s[2]],zoom:s[4],pitch:s[4]>12?50:30,bearing:(i*37)%60-30,duration:3200,curve:1.6,essential:false});
   $('cCat').textContent=s[1];$('cT').textContent=s[0];$('cD').textContent=s[5]+(mob()?'':`  (${s[2].toFixed(3)}°, ${s[3].toFixed(3)}°)`);
-  $('card').classList.add('show');clearTimeout(cardT);cardT=setTimeout(()=>$('card').classList.remove('show'),mob()?6000:12000);
+  $('card').classList.add('show');clearTimeout(cardT);cardT=setTimeout(()=>$('card').classList.remove('show'),11000);
   for(const b of document.querySelectorAll('.spot'))b.classList.toggle('on',+b.dataset.i===i);
 }
 const next=d=>{const v=vis();const k=v.indexOf(cur);fly(v[(k+d+v.length)%v.length])};
@@ -507,12 +539,12 @@ $('tNext').onclick=()=>next(1);$('tPrev').onclick=()=>next(-1);
 $('tourBtn').onclick=e=>{if(tourT){clearInterval(tourT);tourT=null;e.target.textContent='Start auto tour';e.target.classList.remove('on')}
   else{next(1);tourT=setInterval(()=>next(1),14000);e.target.textContent='Stop tour';e.target.classList.add('on')}};
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')next(1);if(e.key==='ArrowLeft')next(-1)});
-drawCats();drawSpots();
+drawCats();document.querySelector('[data-p=tour]').addEventListener('click',drawSpots,{once:true});
 
 const ready=new Promise(r=>map.once('load',r));
 const stopSpin=()=>{spin=false;$('spin').classList.remove('on')};
 const pickBase=id=>{document.querySelector(`#bases input[value=${id}]`).checked=true;setBase(id)};
-function showCard(c,t,d,ms=12000){if(mob())ms=Math.min(ms||6000,6000);$('cCat').textContent=c;$('cT').textContent=t;$('cD').textContent=d;$('card').classList.add('show');clearTimeout(cardT);if(ms)cardT=setTimeout(()=>$('card').classList.remove('show'),ms)}
+function showCard(c,t,d,ms=12000){$('actions').hidden=true;if(mob())ms=Math.min(ms||6000,6000);$('cCat').textContent=c;$('cT').textContent=t;$('cD').textContent=d;$('card').classList.add('show');clearTimeout(cardT);if(ms)cardT=setTimeout(()=>$('card').classList.remove('show'),ms)}
 
 /* ---------- Compare: Esri Wayback time machine ---------- */
 let WB=[],map2=null,cmp=false;
@@ -579,7 +611,7 @@ $('chg').addEventListener('click',e=>{const b=e.target.closest('.li');if(b)flyCh
 
 /* ---------- Live satellites ---------- */
 const SATS=[[25544,'ISS','#ffd34d','Space station, crew aboard'],[48274,'Tiangong','#ff8a65','Chinese space station'],[43013,'NOAA-20','#5fd4ff','Took the "Today from orbit" layer'],[54234,'NOAA-21','#8be6ff','VIIRS weather imager'],[27424,'Aqua','#4dd0a8','Took the "Daily MODIS" layer'],[25994,'Terra','#9be15d','NASA flagship, launched 1999'],[37849,'Suomi NPP','#b39ddb','VIIRS, launched 2011'],[49260,'Landsat 9','#ff6b9a','30 m land imaging'],[39084,'Landsat 8','#ff9ec0','30 m land imaging'],[40697,'Sentinel-2A','#ffb74d','10 m ESA imager'],[42063,'Sentinel-2B','#ffcc80','10 m ESA imager'],[20580,'Hubble','#e6e6e6','Space telescope']];
-let satRecs=[],selSat=0,follow=false,showSats=true,lastTrack=0;
+let satRecs=[],selSat=0,follow=false,showSats=false,lastTrack=0;
 async function loadTLE(){
   let c=null;try{c=JSON.parse(st('ei-tle')||'null')}catch(e){}
   if(c&&Date.now()-c.t<6*3600e3)return c.d;
@@ -591,7 +623,7 @@ async function loadTLE(){
 const pos=(rec,t)=>{const p=satellite.propagate(rec,t);if(!p||!p.position)return null;const g=satellite.eciToGeodetic(p.position,satellite.gstime(t));const v=p.velocity;
   return {lat:satellite.degreesLat(g.latitude),lon:satellite.degreesLong(g.longitude),alt:g.height,spd:Math.hypot(v.x,v.y,v.z)}};
 function satTrack(){
-  const s=satRecs[selSat];if(!s||!map.getSource('track'))return;
+  const s=satRecs.find(r=>r.i===selSat);if(!s||!map.getSource('track'))return;
   const segs=[[]];let prev=null;const now=Date.now();
   for(let m=0;m<=90;m++){const p=pos(s.rec,new Date(now+m*60000));if(!p)continue;
     if(prev!==null&&Math.abs(p.lon-prev)>180)segs.push([]);segs.at(-1).push([p.lon,p.lat]);prev=p.lon}
@@ -608,27 +640,32 @@ function satTick(){
     if(follow&&!busy)map.easeTo({center:[s.p.lon,s.p.lat],duration:900,easing:n=>n})}
   if(Date.now()-lastTrack>30000){lastTrack=Date.now();satTrack()}
 }
-Promise.all([loadTLE(),ready]).then(([d])=>{
+$('tabs').querySelector('[data-p=sats]').addEventListener('click',()=>{
+  if(!showSats)$('satBtn').click();
+  Promise.all([loadTLE(),ready]).then(([d])=>{
   map.addSource('track',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'track',type:'line',source:'track',paint:{'line-color':['get','c'],'line-width':2,'line-dasharray':[2,2],'line-opacity':.9}});
   SATS.forEach((s,i)=>{const tle=d[s[0]];if(!tle)return;
     const el=document.createElement('div');el.className='sat';el.style.setProperty('--c',s[2]);el.innerHTML=`<i></i><span>${s[1]}</span>`;
     el.addEventListener('click',ev=>{ev.stopPropagation();selectSat(i)});
     const mk=new maplibregl.Marker({element:el,anchor:'left',offset:[-5,0]}).setLngLat([0,0]).addTo(map);
-    satRecs.push({i,name:s[1],c:s[2],rec:satellite.twoline2satrec(tle[0],tle[1]),el,mk,p:null})});
+    el.hidden=!showSats;satRecs.push({i,name:s[1],c:s[2],rec:satellite.twoline2satrec(tle[0],tle[1]),el,mk,p:null})});
   $('satList').innerHTML=satRecs.map(r=>`<button class="li${r.i===0?' on':''}" data-i="${r.i}" style="--c:${r.c}"><i></i><span><b>${r.name}</b><small>${SATS[r.i][3]}</small></span><em id="se${r.i}"></em></button>`).join('');
   if(!satRecs.length){$('satInfo').textContent='Orbit data unavailable right now';return}
   satTick();selectSat(satRecs[0].i,true);
-  setInterval(satTick,1000);
+  map.setLayoutProperty('track','visibility',showSats?'visible':'none');
+  setInterval(()=>{if(!document.hidden&&(showSats||follow||!$('p-sats').hidden))satTick()},1000);
 });
+},{once:true});
 $('satList').addEventListener('click',e=>{const b=e.target.closest('.li');if(b)selectSat(+b.dataset.i)});
 $('follow').onclick=e=>{follow=!follow;e.target.classList.toggle('on',follow);if(follow)stopSpin()};
-$('satBtn').onclick=e=>{showSats=!showSats;e.target.classList.toggle('on',showSats);for(const s of satRecs)s.el.style.display=showSats?'':'none';if(map.getLayer('track'))map.setLayoutProperty('track','visibility',showSats?'visible':'none')};
+$('satBtn').onclick=e=>{showSats=!showSats;e.target.classList.toggle('on',showSats);for(const s of satRecs)s.el.hidden=!showSats;if(map.getLayer('track'))map.setLayoutProperty('track','visibility',showSats?'visible':'none')};
 
 /* ---------- Events: NASA EONET ---------- */
 const EVC={wildfires:['Wildfires','#ff5a36',9],severeStorms:['Storms','#5fd4ff',5],volcanoes:['Volcanoes','#ff2d78',9],seaLakeIce:['Sea and lake ice','#c7f0ff',6],floods:['Floods','#4d7cff',8],earthquakes:['Earthquakes','#ffd34d',8],drought:['Drought','#d9a441',6],dustHaze:['Dust and haze','#e0c38c',6],landslides:['Landslides','#c8a27a',10],manmade:['Human-made','#bdbdbd',9],snow:['Snow','#ffffff',7],tempExtremes:['Temperature','#ff9100',6],waterColor:['Water color','#26c6da',8]};
-let EV=[],evCat='all',showEv=true;
+let EV=[],evCat='all',showEv=false;
 const evPt=g=>g.type==='Point'?g.coordinates:(g.coordinates[0]&&g.coordinates[0][0])||null;
+$('tabs').querySelector('[data-p=events]').addEventListener('click',()=>{if(!showEv)$('evBtn').click()},{once:true});
 Promise.all([fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30&limit=500').then(r=>r.json()),ready]).then(([j])=>{
   EV=(j.events||[]).map(e=>{const gs=e.geometry||[];const g=gs.at(-1);const c=(e.categories[0]||{}).id||'manmade';const p=g&&evPt(g);
     return p&&{id:e.id,t:e.title||'Event',c,p,d:g.date,m:g.magnitudeValue?g.magnitudeValue+' '+(g.magnitudeUnit||''):'',
@@ -637,11 +674,12 @@ Promise.all([fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=3
   map.addLayer({id:'evtr',type:'line',source:'evtr',paint:{'line-color':['get','col'],'line-width':1.5,'line-opacity':.7}});
   map.addSource('ev',{type:'geojson',data:{type:'FeatureCollection',features:EV.map((e,i)=>({type:'Feature',properties:{i,col:(EVC[e.c]||EVC.manmade)[1]},geometry:{type:'Point',coordinates:e.p}}))}});
   map.addLayer({id:'ev',type:'circle',source:'ev',paint:{'circle-color':['get','col'],'circle-radius':['interpolate',['linear'],['zoom'],1,3.5,6,7,10,10],'circle-stroke-color':'#000','circle-stroke-width':1,'circle-opacity':.95}});
+  if(!showEv)for(const id of ['ev','evtr'])map.setLayoutProperty(id,'visibility','none');
   map.on('click','ev',e=>openEv(e.features[0].properties.i));
   map.on('mouseenter','ev',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','ev',()=>map.getCanvas().style.cursor='');
   const counts={};for(const e of EV)counts[e.c]=(counts[e.c]||0)+1;
   $('evCats').innerHTML=`<button class="on" data-c="all">All ${EV.length}</button>`+Object.keys(counts).sort((a,b)=>counts[b]-counts[a]).map(c=>`<button data-c="${esc(c)}">${(EVC[c]||[c])[0]} ${counts[c]}</button>`).join('');
-  $('evN').textContent=EV.length+' open events';drawEv();
+  $('evN').textContent=EV.length+' open events';markEvents();if(!$('p-events').hidden)drawEv();else document.querySelector('[data-p=events]').addEventListener('click',drawEv,{once:true});
 }).catch(()=>$('evN').textContent='NASA event feed unavailable right now');
 function drawEv(){
   const L=EV.map((e,i)=>[e,i]).filter(([e])=>evCat==='all'||e.c===evCat).slice(0,150);
@@ -822,15 +860,45 @@ $('passBtn').onclick=()=>{
 $('passes').addEventListener('click',e=>{const b=e.target.closest('.li');if(!b)return;const p=PASS[+b.dataset.p];
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics(p,'you')],{type:'text/calendar'}));a.download='iss-pass.ics';document.body.appendChild(a);a.click();a.remove();toast('Calendar event downloaded')});
 
-/* ---------- New events since last visit ---------- */
-{
+function markEvents(){
   let last=null;try{last=localStorage.getItem('ei-lastvisit')}catch(e){}
   const mark=()=>{try{localStorage.setItem('ei-lastvisit',new Date().toISOString())}catch(e){}};
-  const iv=setInterval(()=>{if(!EV.length)return;clearInterval(iv);
+  if(!EV.length)return;
     const n=last?EV.filter(e=>e.d>last).length:0;
-    if(n){const t=document.querySelector('#tabs [data-p=events]');t.textContent=`Events · ${n} new`;t.addEventListener('click',()=>{t.textContent='Events';mark()},{once:true})}else mark()},1000);
+    if(n){const t=document.querySelector('#tabs [data-p=events]');t.textContent=`Events · ${n} new`;t.addEventListener('click',()=>{t.textContent='Events';mark()},{once:true})}else mark();
 }
 
+const readSet=k=>{try{return new Set(JSON.parse(st('ei-'+k)||'[]'))}catch{return new Set()}};
+const seen=readSet('visited'),saved=readSet('saved');
+function progress(){
+  const places=SPOTS.filter(s=>seen.has(s[0]));
+  $('progress').textContent='Passport · '+places.length+' / '+SPOTS.length+' explored · '+saved.size+' saved';
+  $('saved').replaceChildren();
+  for(const [i,s] of SPOTS.entries())if(saved.has(s[0])){
+    const b=document.createElement('button');b.className='btn';b.textContent=s[0];b.onclick=()=>fly(i);$('saved').append(b);
+  }
+}
+function logVisit(i){
+  const key=SPOTS[i][0];
+  $('actions').hidden=false;
+  const label=()=>$('save').textContent=saved.has(key)?'Unsave':'Save';label();
+  $('save').onclick=()=>{if(saved.has(key))saved.delete(key);else saved.add(key);st('ei-saved',JSON.stringify([...saved]));label();progress()};
+  const arrived=()=>{
+    const c=map.getCenter();
+    if(cur===i&&Math.abs(c.lat-SPOTS[i][2])<.05&&Math.abs((c.lng-SPOTS[i][3])%360)<.05){seen.add(key);st('ei-visited',JSON.stringify([...seen]));progress()}
+  };
+  requestAnimationFrame(()=>{if(map.isMoving())map.once('moveend',arrived);else arrived()});
+}
+progress();
+$('actions').onclick=e=>e.stopPropagation();
+$('again').onclick=()=>$('discover').click();
+$('challenge').onclick=()=>{if(!map.isMoving())$('shCh').click();else toast('Wait for the globe to arrive')};
+$('discover').onclick=()=>{
+  if(tourT)$('tourBtn').click();
+  const all=SPOTS.map((_,i)=>i).filter(i=>i!==cur),fresh=all.filter(i=>!seen.has(SPOTS[i][0])),pool=fresh.length?fresh:all;
+  fly(pool[Math.floor(Math.random()*pool.length)]);
+};
+$('dailySpot').onclick=()=>fly(Math.floor(Date.now()/86400000)%SPOTS.length);
 map.on('load',async()=>{setBase(base);if(!(await applyHash()))spinStep()});
 map.on('error',e=>console.warn(e&&e.error&&e.error.message));
 }
