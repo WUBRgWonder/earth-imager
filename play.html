@@ -117,7 +117,7 @@ a{color:var(--acc)}
 #pass{position:absolute;inset:0;z-index:8;background:radial-gradient(circle at 50% 40%,#12305a,#05070d 70%);display:none;place-items:center;text-align:center;padding:20px}
 #pass.on{display:grid}
 #pass h3{font-size:clamp(30px,6vw,52px);margin:0 0 6px;line-height:1.05}
-@media(max-width:720px){#reveal{bottom:auto;top:58px}#gbox{height:42vh}#gbox.big{height:72vh}}
+@media(max-width:720px){#reveal{bottom:auto;top:58px;max-height:calc(58vh - 70px);overflow-y:auto;padding:12px}#reveal h3{font-size:22px}#gbox{height:40vh}#gbox.big{height:66vh}}
 </style>
 <section class="scr" id="woe">
   <div id="vmap"></div>
@@ -380,7 +380,7 @@ function woeReveal(){
   W.guess.forEach((g,i)=>{W.score[i]+=g.pts;const d=document.createElement('div');d.style.cssText=`width:16px;height:16px;border-radius:50%;background:${PC[i]};border:3px solid #fff`;extra.push(new maplibregl.Marker({element:d}).setLngLat([g.lng,g.lat]).addTo(gmap));b.extend([g.lng,g.lat]);
     feats.push({type:'Feature',properties:{c:PC[i]},geometry:{type:'LineString',coordinates:[[g.lng,g.lat],[p[2],p[1]]]}})});
   gmap.getSource('ln').setData({type:'FeatureCollection',features:feats});
-  $('gbox').classList.add('big');setTimeout(()=>{gmap.resize();gmap.fitBounds(b,{padding:60,maxZoom:6,duration:1200})},300);
+  if(innerWidth>720)$('gbox').classList.add('big');setTimeout(()=>{gmap.resize();gmap.fitBounds(b,{padding:60,maxZoom:6,duration:1200})},300);
   W.hist.push({p,g:W.guess.slice()});
   $('rC').textContent=p[4];$('rT').textContent=p[0];$('rD').textContent=p[5];
   $('rRes').innerHTML=W.guess.map((g,i)=>`<div style="--c:${PC[i]}"><span>${esc(W.names[i])} · ${g.km<1?'<1':fmtK(g.km)} km</span><b>+${fmtK(g.pts)}</b></div><div class="bar" style="--c:${PC[i]};padding:0;background:rgba(255,255,255,.1)"><i style="width:${g.pts/50}%"></i></div>`).join('');
@@ -436,7 +436,7 @@ function blAnswer(btn){
   const p=B.set[B.round],left=Math.max(0,1-(performance.now()-B.t0)/15000),ok=btn&&btn.dataset.n===p[0];
   for(const b of $('bOpts').children){if(b.dataset.n===p[0])b.classList.add('ok');else if(b===btn)b.classList.add('no')}
   let pts=0;if(ok){B.streak++;B.right++;pts=Math.round((100+900*left)*mult());B.score+=pts;B.best=Math.max(B.best,B.streak)}else B.streak=0;
-  B.hist.push({p,ok,pts});
+  B.hist.push({p,ok,pts});$('bScore').innerHTML=`Score <b>${fmtK(B.score)}</b>`;$('bStreak').innerHTML=`Streak <b>${B.streak}</b>`;
   $('bfT').textContent=ok?`+${pts}`:btn?'Not quite':'Time\'s up';$('bfD').textContent=p[0]+'. '+p[5];$('bFlash').classList.add('on');
   bmap.easeTo({zoom:p[3]-1,duration:1500});
   setTimeout(()=>{if(B.round<9){B.round++;blRound()}else blEnd()},2600);
