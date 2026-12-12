@@ -422,7 +422,7 @@ function setCmp(on){
 }
 $('cmpBtn').onclick=()=>{setCmp(!cmp);if(cmp&&map.getZoom()<9)flyChg(0)};
 $('wbA').onchange=setWB;$('wbB').onchange=setWB;
-function flyChg(i){const c=CHG[i];if(!cmp)setCmp(true);map.flyTo({center:[c[3],c[2]],zoom:c[4],pitch:0,bearing:0,duration:5000,essential:true});showCard('Then and now',c[0],c[1]);
+function flyChg(i){const c=CHG[i];if(!cmp)setCmp(true);setTimeout(()=>map.flyTo({center:[c[3],c[2]],zoom:c[4],pitch:0,bearing:0,duration:5000,essential:true}),120);showCard('Then and now',c[0],c[1]);
   for(const b of $('chg').children)b.classList.toggle('on',+b.dataset.i===i)}
 $('chg').addEventListener('click',e=>{const b=e.target.closest('.li');if(b)flyChg(+b.dataset.i)});
 {
