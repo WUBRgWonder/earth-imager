@@ -27,26 +27,20 @@
   ],
   "shortcuts": [
     {
-      "name": "Play",
-      "url": "./play.html",
-      "icons": [
-        {
-          "src": "icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
       "name": "Space",
       "url": "./space.html"
+    },
+    {
+      "name": "NYC Live",
+      "url": "./nyc.html"
     },
     {
       "name": "Poles",
       "url": "./poles.html"
     },
     {
-      "name": "Daily Tradle from Orbit",
-      "url": "./play.html#tradle"
+      "name": "Play",
+      "url": "./play.html"
     }
   ]
 }

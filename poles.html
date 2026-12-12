@@ -29,7 +29,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <style>
 .top{position:fixed;z-index:5;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none}
 .top>*{pointer-events:auto}
-.pill{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 8px;border-radius:14px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px)}
+.pill{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px)}
 .back{display:inline-grid;place-items:center;min-height:36px;padding:0 10px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500;font-size:14px}
 .back:hover{background:rgba(255,255,255,.08)}
 .top h1{margin:0 6px 0 0;font-size:17px;line-height:1}
@@ -38,10 +38,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .seg button.on{background:var(--ice);color:#04121c}
 .badge{margin-left:auto;padding:7px 11px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--dim);backdrop-filter:blur(12px)}
 .badge b{color:var(--ink);font-weight:500}
-@media(max-width:720px){.top{flex-wrap:wrap}.badge{order:3;margin:0}.top h1{display:none}}
+@media(max-width:720px){.top{flex-wrap:wrap}.badge{order:3;margin:0}}
 </style>
 <div class="top">
-  <div class="pill"><a class="back" href="./">‹ Globe</a><h1>Poles</h1></div>
+  <div class="pill"><h1>Poles</h1></div>
   <div class="seg" role="tablist" aria-label="Pole"><button id="bN" class="on" role="tab">Arctic</button><button id="bS" role="tab">Antarctic</button></div>
   <div class="badge" id="sun"></div>
 </div>
@@ -60,7 +60,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn.on{background:var(--acc);color:#04121c;border-color:var(--acc)}
 .btn:disabled{opacity:.35}
 #dlab{flex:1;text-align:center;font-variant-numeric:tabular-nums;font-weight:500}
-.scroll{flex:1;overflow-y:auto;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.scroll{flex:1;overflow-y:auto;padding-bottom:14px}
 .place{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:10px;border:0;border-radius:12px;background:none}
 .place:hover,.place.on{background:rgba(255,255,255,.06)}
 .place i{flex:none;width:9px;height:9px;margin-top:6px;border-radius:50%;background:var(--hot)}
@@ -71,8 +71,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .facts b{display:block;font-size:20px;line-height:1.1}
 .facts span{font-size:12px;color:var(--dim)}
 @media(max-width:720px){
-  #sheet{left:0;right:0;top:auto;bottom:0;width:auto;height:62vh;border-radius:20px 20px 0 0;border-width:1px 0 0}
-  #sheet.closed{transform:translateY(calc(100% - 126px - env(safe-area-inset-bottom)))}
+  #sheet{left:0;right:0;top:auto;bottom:var(--nav,0px);width:auto;height:58vh;border-radius:20px 20px 0 0;border-width:1px 0 0}
+  #sheet.closed{transform:translateY(calc(100% - 126px))}
   #grab{display:block;flex:none;height:22px;border:0;background:none;padding:0;touch-action:none}
   #grab::before{content:"";display:block;width:40px;height:5px;margin:8px auto 0;border-radius:3px;background:rgba(255,255,255,.3)}
   .sec:first-of-type{padding-top:2px}
@@ -96,7 +96,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 </aside>
 
 <style>
-#card{position:fixed;z-index:7;left:12px;bottom:12px;max-width:380px;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--hot);backdrop-filter:blur(12px);opacity:0;transform:translateY(8px);transition:.3s;pointer-events:none}
+#card{position:fixed;z-index:7;left:12px;bottom:calc(12px + var(--navd,0px));max-width:380px;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--hot);backdrop-filter:blur(12px);opacity:0;transform:translateY(8px);transition:.3s;pointer-events:none}
 #card.show{opacity:1;transform:none;pointer-events:auto}
 #card h3{margin:0 0 3px;font-size:18px;line-height:1.15}
 #card p{margin:0;font-size:14px;color:#c9d3e8}
@@ -105,7 +105,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ol-attribution{display:none}
 .ol-zoom{top:auto;bottom:16px;left:auto;right:378px}
 .ol-zoom button{width:38px!important;height:38px!important;border-radius:10px!important;background:var(--panel)!important;color:var(--ink)!important;font-size:20px!important}
-@media(max-width:720px){#month{left:50%;top:calc(104px + env(safe-area-inset-top))}#card{left:8px;right:8px;max-width:none;bottom:calc(136px + env(safe-area-inset-bottom))}.ol-zoom{display:none}}
+@media(max-width:720px){#month{left:50%;top:calc(104px + env(safe-area-inset-top))}#card{left:8px;right:8px;max-width:none;bottom:calc(136px + var(--nav,0px))}.ol-zoom{display:none}}
 </style>
 <div id="card"><h3 id="cT"></h3><p id="cD"></p></div>
 <div id="month"></div>
@@ -254,5 +254,6 @@ build();
 }
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+<script src="nav.js"></script>
 </body>
 </html>

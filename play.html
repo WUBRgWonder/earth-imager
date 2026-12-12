@@ -61,7 +61,7 @@ a{color:var(--acc)}
 </style>
 <section class="scr on" id="home">
   <div class="wrap">
-    <div class="top"><h1>Earth <span>Imager</span> · Play</h1><a class="btn" href="./" style="display:inline-grid;place-items:center;text-decoration:none">Back to globe</a></div>
+    <div class="top"><h1>Earth <span>Imager</span> · Play</h1></div>
     <div class="hero">
       <h2>How well do you<br>know the planet?</h2>
       <p>Three games on real satellite imagery and real trade data. A new daily set every day, the same for everyone, so you can compare scores.</p>
@@ -139,9 +139,9 @@ a{color:var(--acc)}
     <span class="pill" id="wRound"></span>
     <span class="pill" id="wScore"></span>
     <span class="sp"></span>
-    <span class="pill" id="wReg" hidden></span>
-    <button class="pill" id="hint">Hint</button>
+    <button class="pill hb" id="hint">Hint</button>
   </div>
+  <div class="hintbar" id="hintBar" aria-live="polite"></div>
   <div id="gbox">
     <div id="gmap"></div>
     <div class="gbar"><span class="who" id="wWho">Tap the map to place your pin</span><button class="btn" id="gBig">Expand</button><button class="btn pri" id="gGo" disabled>Guess</button></div>
@@ -218,11 +218,11 @@ a{color:var(--acc)}
     <div id="tm"><div class="ld">Loading real trade data…</div></div>
     <div class="legend" id="tLeg"></div>
     <form class="tform" id="tForm" autocomplete="off"><input id="tIn" placeholder="Start typing a country" aria-label="Country guess" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" role="combobox" aria-controls="tSug" aria-expanded="false"><button class="btn pri" id="tGo">Guess</button><div id="tSug" role="listbox"></div></form>
-    <div class="guesses" id="tG"></div>
     <div class="hints">
-      <div class="hint"><h4 id="h1T">Orbit hint unlocks after 2 misses</h4><div id="omap" hidden></div></div>
-      <div class="hint"><h4 id="h2T">Region hint unlocks after 4 misses</h4><div id="h2" style="font-size:20px;font-weight:700"></div></div>
+      <div class="hint" id="hO"><h4 id="h1T"></h4><div id="omap" hidden></div></div>
+      <div class="hint" id="hR"><h4 id="h2T"></h4><div id="h2" class="hv"></div></div>
     </div>
+    <div class="guesses" id="tG"></div>
     <div class="done" id="tDone"><small class="muted" id="dS"></small><h3 id="dT"></h3><div id="fmap"></div><div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" id="dShare">Copy result</button><a class="btn" id="dGlobe" style="display:inline-grid;place-items:center;text-decoration:none">Explore on globe</a><button class="btn" id="dAgain">Practice another</button></div></div>
   </div>
 </section>
@@ -244,10 +244,26 @@ a{color:var(--acc)}
 
 <style>
 .hud{top:calc(10px + env(safe-area-inset-top))}
-.wrap,.tw{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+.wrap,.tw{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom) + var(--nav,0px) + var(--navd,0px))}
 #gbox{bottom:calc(12px + env(safe-area-inset-bottom))}
 #bOpts{bottom:calc(16px + env(safe-area-inset-bottom))}
 #bTimer{top:env(safe-area-inset-top)}
+
+</style>
+<style>
+.hintbar{position:absolute;top:calc(56px + env(safe-area-inset-top));left:10px;right:10px;z-index:3;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.hc{padding:7px 11px;border-radius:10px;background:#ffd34d;color:#1a1300;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.hc.m{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.pill.hb{background:#ffd34d;color:#1a1300;border-color:#ffd34d;font-weight:700}
+.pill.hb:disabled{background:var(--panel);color:var(--dim);border-color:var(--line)}
+.hints{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;margin:0 0 12px}
+.hint{border:1px dashed var(--line);border-radius:14px;padding:10px 12px;min-height:0}
+.hint h4{margin:0;font-size:13px;font-weight:500;color:var(--dim);line-height:1.35}
+.hint.open{border:1px solid #ffd34d;background:rgba(255,211,77,.06)}
+.hint.open h4{color:#ffd34d;margin-bottom:8px}
+.hv{font-size:20px;font-weight:700;line-height:1.15}
+#omap{height:170px;border-radius:10px;overflow:hidden}
+@media(max-width:720px){.hints{grid-template-columns:minmax(0,1fr)}}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
@@ -269,7 +285,7 @@ const shuffle=(arr,r)=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const 
 const hav=(a,b,c,d)=>{const R=6371,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const brg=(a,b,c,d)=>{const r=Math.PI/180,y=Math.sin((d-b)*r)*Math.cos(c*r),x=Math.cos(a*r)*Math.sin(c*r)-Math.sin(a*r)*Math.cos(c*r)*Math.cos((d-b)*r);return(Math.atan2(y,x)/r+360)%360};
 const fmtK=n=>Math.round(n).toLocaleString();
-function show(id){for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);window.scrollTo(0,0)}
+function show(id){for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);window.scrollTo(0,0);if(window.appNav)appNav.hide(id!=='home'&&id!=='end')}
 const thumb=(lat,lon,z)=>{const n=2**z,r=lat*Math.PI/180;return ESRI+`World_Imagery/MapServer/tile/${z}/${Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)}/${Math.floor((lon+180)/360*n)}`};
 $('art0').style.backgroundImage=`url(${thumb(40.758,-73.9855,14)})`;$('art1').style.backgroundImage=`url(${thumb(29.9792,31.1342,13)})`;$('art2').style.backgroundImage=`url(${thumb(48.8584,2.2945,16)})`;
 
@@ -359,10 +375,11 @@ const LM=P.filter(p=>p[6]);
 /* ======================== WHERE ON EARTH ======================== */
 let W=null,vmap=null,gmap=null,gmk=null;
 const PC=['#5fd4ff','#ff6b4a'];
-function woeStart(daily){
+function woeStart(daily,custom){
   const names=[$('p1').value.trim()||'Player 1',$('p2').value.trim()].filter(Boolean);
   const r=daily?seeded('woe'+today):Math.random;
-  W={daily,names,round:0,rounds:shuffle(P,r).slice(0,5),score:names.map(()=>0),hist:[],turn:0,guess:[],pen:1};
+  const rounds=custom||shuffle(P,r).slice(0,5);
+  W={daily,custom:!!custom,names,round:0,n:rounds.length,rounds,score:names.map(()=>0),hist:[],turn:0,guess:[],pen:1};
   show('woe');
   if(!vmap){
     vmap=new maplibregl.Map({container:'vmap',style:style(false,false),center:[0,0],zoom:2,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
@@ -381,7 +398,7 @@ function woeRound(){
   if(gmap.getSource('ln'))gmap.getSource('ln').setData({type:'FeatureCollection',features:[]});
   vmap.setMinZoom(Math.max(2,p[3]-2.5));vmap.jumpTo({center:[p[2],p[1]],zoom:p[3]});
   gmap.jumpTo({center:[10,25],zoom:.6});
-  $('wRound').innerHTML=`Round <b>${W.round+1}</b>/5`;
+  $('wRound').innerHTML=W.custom?'<b>Friend\'s challenge</b>':`Round <b>${W.round+1}</b>/${W.n}`;
   woeTurn();
 }
 function woeTurn(){
@@ -389,14 +406,17 @@ function woeTurn(){
   const n=W.names[W.turn];
   $('wWho').innerHTML=W.names.length>1?`<span style="color:${PC[W.turn]}">${esc(n)}</span>, your guess`:(mob()?'Open the map to guess':'Tap the map to place your pin');
   $('wScore').innerHTML=W.names.map((nm,i)=>`<span style="color:${PC[i]}">${esc(nm)}</span> <b>${fmtK(W.score[i])}</b>`).join(' · ');
-  if(W.names.length>1){$('passT').textContent=`${n}'s turn`;$('passS').textContent=W.turn?`Hand the phone to ${n}. ${W.names[0]}'s pin is hidden.`:`Round ${W.round+1} of 5`;$('pass').classList.add('on')}
+  if(W.names.length>1){$('passT').textContent=`${n}'s turn`;$('passS').textContent=W.turn?`Hand the phone to ${n}. ${W.names[0]}'s pin is hidden.`:`Round ${W.round+1} of ${W.n}`;$('pass').classList.add('on')}
 }
 $('passGo').onclick=()=>{$('pass').classList.remove('on');const p=W.rounds[W.round];vmap.jumpTo({center:[p[2],p[1]],zoom:p[3]})};
 const mob=()=>innerWidth<=720;
-function hintReset(){W.hz=0;W.hc=0;W.pen=1;$('hint').disabled=false;$('hint').textContent='Hint';$('wReg').hidden=true}
+function hintLabel(){const p=W.rounds[W.round];const reg=!!p[4];$('hint').disabled=W.hz&&(W.hc||!reg);$('hint').textContent=(!W.hc&&reg)?'Hint: region':!W.hz?'Hint: zoom out':'No hints left'}
+function hintChips(){const p=W.rounds[W.round],c=[];if(W.hc)c.push(`<span class="hc">Region · ${esc(p[4])}</span>`);if(W.hz)c.push('<span class="hc">Zoomed out</span>');if(W.pen<1)c.push(`<span class="hc m">Max this round ${fmtK(5000*W.pen)}</span>`);$('hintBar').innerHTML=c.join('')}
+function hintReset(){W.hz=0;W.hc=0;W.pen=1;hintLabel();hintChips()}
 $('hint').onclick=()=>{const p=W.rounds[W.round];
-  if(!W.hc){W.hc=1;W.pen-=.2;$('wReg').textContent=p[4];$('wReg').hidden=false;$('hint').textContent='Hint 2';toast('Region revealed. 20% off this round.');return}
-  if(!W.hz){W.hz=1;W.pen-=.2;vmap.setMinZoom(Math.max(1.5,p[3]-6));vmap.easeTo({zoom:p[3]-4,duration:1500});$('hint').disabled=true;$('hint').textContent='No hints left'}};
+  if(!W.hc&&p[4]){W.hc=1;W.pen-=.2}
+  else if(!W.hz){W.hz=1;W.pen-=.2;vmap.setMinZoom(Math.max(1.5,p[3]-6));vmap.easeTo({zoom:p[3]-4,duration:1500})}
+  hintLabel();hintChips()};
 function gSize(){const g=$('gbox');if(mob()){$('gBig').textContent=g.classList.contains('mini')?'Open map':'Hide map'}else $('gBig').textContent=g.classList.contains('big')?'Shrink':'Expand';setTimeout(()=>gmap.resize(),320)}
 function gMini(on){$('gbox').classList.toggle('mini',on&&mob());gSize()}
 $('gBig').onclick=()=>{const g=$('gbox');if(mob())g.classList.toggle('mini');else g.classList.toggle('big');gSize()};
@@ -419,21 +439,21 @@ function woeReveal(){
   W.hist.push({p,g:W.guess.slice()});
   $('rC').textContent=p[4];$('rT').textContent=p[0];$('rD').textContent=p[5];
   $('rRes').innerHTML=W.guess.map((g,i)=>`<div style="--c:${PC[i]}"><span>${esc(W.names[i])} · ${g.km<1?'<1':fmtK(g.km)} km</span><b>+${fmtK(g.pts)}</b></div><div class="bar" style="--c:${PC[i]};padding:0;background:rgba(255,255,255,.1)"><i style="width:${g.pts/50}%"></i></div>`).join('');
-  $('rNext').textContent=W.round<4?'Next round':'See results';
+  $('rNext').textContent=W.round<W.n-1?'Next round':'See results';$('hintBar').innerHTML='';
   $('reveal').classList.add('on');
   $('wScore').innerHTML=W.names.map((nm,i)=>`<span style="color:${PC[i]}">${esc(nm)}</span> <b>${fmtK(W.score[i])}</b>`).join(' · ');
   vmap.setMinZoom(1);vmap.easeTo({zoom:p[3]-1,duration:1200});
 }
-$('rNext').onclick=()=>{$('gbox').classList.remove('big','rv');if(W.round<4){W.round++;setTimeout(()=>{gmap.resize();woeRound()},280)}else woeEnd()};
+$('rNext').onclick=()=>{$('gbox').classList.remove('big','rv');if(W.round<W.n-1){W.round++;setTimeout(()=>{gmap.resize();woeRound()},280)}else woeEnd()};
 $('wQuit').onclick=()=>{$('pass').classList.remove('on');show('home');stats()};
 const sq=pts=>pts>=4500?'🟩':pts>=2500?'🟨':pts>=800?'🟧':'🟥';
 function woeEnd(){
   const best=Math.max(...W.score),solo=W.names.length===1;
-  if(solo){const k='woe-stats',s=st(k)||{best:0,played:0,daily:{}};s.played++;s.best=Math.max(s.best,W.score[0]);if(W.daily)s.daily[today]=W.score[0];st(k,s)}
-  const share=`Earth Imager · Where on Earth?${W.daily?' '+today:''}\n`+W.names.map((n,i)=>`${W.names.length>1?n+': ':''}${fmtK(W.score[i])}/25,000 ${W.hist.map(h=>sq(h.g[i].pts)).join('')}`).join('\n')+`\n${location.origin+location.pathname}`;
+  if(solo&&!W.custom){const k='woe-stats',s=st(k)||{best:0,played:0,daily:{}};s.played++;s.best=Math.max(s.best,W.score[0]);if(W.daily)s.daily[today]=W.score[0];st(k,s)}
+  const share=`Earth Imager · Where on Earth?${W.daily?' '+today:''}\n`+W.names.map((n,i)=>`${W.names.length>1?n+': ':''}${fmtK(W.score[i])}/${fmtK(W.n*5000)} ${W.hist.map(h=>sq(h.g[i].pts)).join('')}`).join('\n')+`\n${location.origin+location.pathname}`;
   const win=solo?'':W.score[0]===W.score[1]?'Dead heat':`${esc(W.names[W.score.indexOf(best)])} wins`;
-  $('endIn').innerHTML=`<p class="muted">Where on Earth?${W.daily?' · Daily '+today:' · Practice'}</p><h2>${solo?rank(W.score[0]):win}</h2>
-   <div class="win">${W.names.map((n,i)=>`<div><span class="muted" style="color:${PC[i]}">${esc(n)}</span><div class="big">${fmtK(W.score[i])}</div><span class="muted">of 25,000</span></div>`).join('')}</div>
+  $('endIn').innerHTML=`<p class="muted">Where on Earth?${W.daily?' · Daily '+today:' · Practice'}</p><h2>${solo?rank(W.score[0]/W.n*5):win}</h2>
+   <div class="win">${W.names.map((n,i)=>`<div><span class="muted" style="color:${PC[i]}">${esc(n)}</span><div class="big">${fmtK(W.score[i])}</div><span class="muted">of ${fmtK(W.n*5000)}</span></div>`).join('')}</div>
    <table class="tbl"><tr><th>Place</th>${W.names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr>${W.hist.map(h=>`<tr><td>${esc(h.p[0])}</td>${h.g.map(g=>`<td>${sq(g.pts)} ${fmtK(g.pts)} <span class="muted">· ${fmtK(g.km)} km</span></td>`).join('')}</tr>`).join('')}</table>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" id="eShare">Copy result</button><button class="btn pri" id="eAgain">Play practice round</button><button class="btn" id="eHome">Home</button></div>`;
   show('end');
@@ -506,7 +526,7 @@ async function oec(c){
 }
 async function traStart(daily){
   show('tra');$('tm').innerHTML='<div class="ld">Loading real trade data…</div>';$('tG').innerHTML='';$('tDone').classList.remove('on');$('tLeg').innerHTML='';
-  $('omap').hidden=true;$('h1T').textContent='Orbit hint unlocks after 2 misses';$('h2T').textContent='Region hint unlocks after 4 misses';$('h2').textContent='';
+  $('omap').hidden=true;$('h2').textContent='';T=null;hintText(0);
   $('tTag').textContent=daily?'Daily · '+today:'Practice';$('tIn').value='';$('tIn').disabled=true;$('tGo').disabled=true;
   try{await countries()}catch(e){$('tm').innerHTML='<div class="ld">Could not load country data.</div>';return}
   const pool=CTR.filter(c=>c.pop>2e6);
@@ -517,8 +537,8 @@ async function traStart(daily){
   const saved=daily?(st('tra-day')||{})[today]:null;
   T={daily,ans,data,g:[],over:false};
   treemap(data);$('tIn').disabled=false;$('tGo').disabled=false;
-  if(saved&&saved.g){for(const n of saved.g)guess(n,true)}
-  rows();if(!T.over)$('tIn').focus();
+  T.quiet=true;if(saved&&saved.g){for(const n of saved.g)guess(n,true)}
+  rows();T.quiet=false;if(!T.over)$('tIn').focus();
 }
 function treemap({y,d}){
   const tot=d.reduce((a,b)=>a+b['Trade Value'],0);
@@ -556,6 +576,9 @@ function guess(n,quiet){
   if(T.daily){const all=st('tra-day')||{};all[today]={g:T.g.map(x=>x.c.n),won:c===a,over:T.over};st('tra-day',all)}
   if(!quiet)rows();
 }
+function hintText(miss){const lock=(n,need,lab)=>n>=need||(T&&T.over)?lab:`🔒 ${lab} · unlocks after ${need} misses (${Math.max(0,need-n)} to go)`;
+  $('h1T').textContent=lock(miss,2,'View from orbit');$('h2T').textContent=lock(miss,4,'Region');
+  $('hO').classList.toggle('open',miss>=2||!!(T&&T.over));$('hR').classList.toggle('open',miss>=4||!!(T&&T.over))}
 const arrow=b=>['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'][Math.round(b/45)%8];
 function rows(){
   const html=[];for(let i=0;i<6;i++){const g=T.g[i];
@@ -563,11 +586,12 @@ function rows(){
   $('tG').innerHTML=html.join('');
   const miss=T.g.filter(g=>g.km>0).length;
   if(miss>=2||T.over)orbitHint();
-  if(miss>=4||T.over){$('h2T').textContent='Region';$('h2').textContent=T.ans.reg}
+  hintText(miss);
+  if(miss>=4||T.over){if(!$('h2').textContent&&!T.over&&!T.quiet)toast('Hint unlocked: region');$('h2').textContent=T.ans.reg}
   if(T.over)traEnd();
 }
 function orbitHint(){
-  if(!$('omap').hidden)return;$('omap').hidden=false;$('h1T').textContent='View from orbit, centered on the country';
+  if(!$('omap').hidden)return;$('omap').hidden=false;if(!T.over&&!T.quiet)toast('Hint unlocked: view from orbit');
   const a=T.ans;
   if(!omap)omap=new maplibregl.Map({container:'omap',style:style(false,false),center:[a.lon,a.lat],zoom:4.6,interactive:false,attributionControl:false});
   else{omap.resize();omap.jumpTo({center:[a.lon,a.lat],zoom:4.6})}
@@ -624,9 +648,13 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
   try{localStorage.setItem('play-names',JSON.stringify([$('p1').value.trim(),$('p2').value.trim()]))}catch(e){}
   const d=b.dataset.d==='1';({woe:woeStart,tra:traStart,bl:blStart})[b.dataset.go](d)});
 stats();
-const m=location.hash.slice(1);if(m==='tradle')traStart(true);else if(m==='blitz')blStart(true);else if(m==='where')woeStart(true);
+const m=location.hash.slice(1);
+if(m.startsWith('c=')){try{const c=JSON.parse(atob(m.slice(2).replace(/-/g,'+').replace(/_/g,'/')));const [la,lo,z,nm]=c;if(isFinite(la)&&isFinite(lo)){$('p2').value='';setTimeout(()=>woeStart(false,[[String(nm||'Your friend\'s spot').slice(0,60),+la,+lo,Math.min(18,Math.max(10,+z||15)),'','Picked by a friend on Earth Imager.']]),50)}}catch(e){}}
+else if(m==='tradle')traStart(true);else if(m==='blitz')blStart(true);else if(m==='where')woeStart(true);
 }
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script src="nav.js"></script>
+<script>if(!document.getElementById('home').classList.contains('on'))appNav.hide(true)</script>
 </body>
 </html>

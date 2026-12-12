@@ -21,6 +21,37 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+[hidden]{display:none!important}
+.cw{margin:-4px 0 8px;font-size:13px;color:#c9d3e8}
+.gbtn{margin-top:10px;width:100%;min-height:44px;border-radius:12px;border:0;background:var(--c,var(--acc));color:#05070d;font-weight:700}
+.sc{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:9px 10px;margin-bottom:6px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);min-height:52px}
+.sc:hover{border-color:#ff7ad9}
+.sc i{flex:none;width:9px;height:9px;border-radius:50%;background:#ff7ad9}
+.sc i.far{background:none;border:2px solid #ff7ad9}
+.sc b{display:block;font-weight:500;font-size:14px;line-height:1.2}
+.sc small{display:block;color:var(--dim);font-size:12px;line-height:1.3}
+.sc em{margin-left:auto;font-style:normal;font-size:12px;color:var(--dim);white-space:nowrap}
+#gal{position:fixed;inset:0;z-index:60;background:rgba(3,5,10,.97);display:none;flex-direction:column}
+#gal.on{display:flex}
+#gal .gt{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 10px}
+#gal .gt b{flex:1;font-size:19px;line-height:1.15}
+#gal .gt small{display:block;color:var(--dim);font-weight:400;font-size:13px}
+#gal .gg{flex:1;overflow-y:auto;padding:0 14px calc(16px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,180px),1fr));gap:8px;align-content:start}
+#gal .gg button{padding:0 0 100%;height:0;border:0;border-radius:12px;overflow:hidden;background:#111;position:relative}
+#gal .gg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#gal .gg span{position:absolute;left:0;right:0;bottom:0;padding:16px 7px 6px;font-size:11px;line-height:1.2;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+#gal .msg{grid-column:1/-1;color:var(--dim);padding:20px 0}
+#big{position:fixed;inset:0;z-index:61;background:#000;display:none;flex-direction:column}
+#big.on{display:flex}
+#big .bi{flex:1;display:grid;place-items:center;min-height:0;padding:calc(56px + env(safe-area-inset-top)) 8px 8px}
+#big img{max-width:100%;max-height:100%;object-fit:contain}
+#big .bt{padding:10px 16px calc(16px + env(safe-area-inset-bottom));max-height:34vh;overflow-y:auto}
+#big .bt b{display:block;font-size:16px;margin-bottom:4px}
+#big .bt p{margin:0;font-size:13px;color:#c9d3e8}
+#big .x,#gal .x{flex:none}
+#gal .x{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);font-size:22px;color:var(--ink)}
+#big>.x{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);font-size:22px}
 </style>
 </head>
 <body>
@@ -36,7 +67,7 @@ button{cursor:pointer}
 #load i::after{content:"";display:block;height:100%;width:var(--p,5%);background:var(--acc);transition:width .2s}
 .top{position:fixed;z-index:5;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none}
 .top>*{pointer-events:auto}
-.pill{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:14px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px)}
+.pill{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px)}
 .back{display:inline-grid;place-items:center;min-height:36px;padding:0 10px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500;font-size:14px}
 .back:hover{background:rgba(255,255,255,.08)}
 .top h1{margin:0;font-size:17px;line-height:1}
@@ -45,7 +76,7 @@ button{cursor:pointer}
 @media(max-width:720px){.count{display:none}}
 </style>
 <div id="load"><div><b>Tracking every satellite</b><span id="lt">Loading orbital data from CelesTrak…</span><i id="lp"></i></div></div>
-<div class="top"><div class="pill"><a class="back" href="./">‹ Globe</a><h1>Space</h1></div><div class="count" id="clock"></div></div>
+<div class="top"><div class="pill"><h1>Space</h1></div><div class="count" id="clock"></div></div>
 
 <style>
 #sheet{position:fixed;z-index:6;right:12px;top:calc(64px + env(safe-area-inset-top));bottom:12px;width:340px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(14px);overflow:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
@@ -58,7 +89,7 @@ button{cursor:pointer}
 .chips button em{font-style:normal;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
 .chips button.on{background:var(--ink);color:#05070d;border-color:var(--ink)}
 .chips button.on em{color:#4a5368}
-.scroll{flex:1;overflow-y:auto;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.scroll{flex:1;overflow-y:auto;padding-bottom:14px}
 .seg{display:flex;gap:6px}
 .seg button{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-weight:500;font-size:14px}
 .seg button.on{background:var(--acc);color:#04121c;border-color:var(--acc)}
@@ -75,8 +106,8 @@ button{cursor:pointer}
 .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.bar i{display:block;height:100%;background:var(--c)}
 .note{font-size:12px;color:var(--dim);margin:10px 0 0}
 @media(max-width:720px){
-  #sheet{left:0;right:0;top:auto;bottom:0;width:auto;height:60vh;border-radius:20px 20px 0 0;border-width:1px 0 0}
-  #sheet.closed{transform:translateY(calc(100% - 78px - env(safe-area-inset-bottom)))}
+  #sheet{left:0;right:0;top:auto;bottom:var(--nav,0px);width:auto;height:56vh;border-radius:20px 20px 0 0;border-width:1px 0 0}
+  #sheet.closed{transform:translateY(calc(100% - 78px))}
   #grab{display:block;flex:none;height:22px;border:0;background:none;padding:0;touch-action:none}
   #grab::before{content:"";display:block;width:40px;height:5px;margin:8px auto 0;border-radius:3px;background:rgba(255,255,255,.3)}
   .sec:first-of-type{padding-top:0}
@@ -89,23 +120,26 @@ button{cursor:pointer}
     <div class="sec"><h2>View</h2><div class="seg" id="views"><button data-r="2.3">Low orbit</button><button data-r="4.6" class="on">Earth</button><button data-r="13">Geostationary</button></div></div>
     <div class="sec"><h2>Time</h2><div class="seg" id="warp"><button data-w="1" class="on">Live</button><button data-w="60">60×</button><button data-w="600">600×</button></div></div>
     <div class="sec"><h2>Find a satellite</h2><div class="srch"><input id="q" placeholder="ISS, Hubble, Starlink-1234…" autocomplete="off" aria-label="Search satellites"><div id="sug"></div></div></div>
+    <div class="sec"><h2>Telescopes looking out</h2><div id="scopes"></div></div>
     <div class="sec"><h2>Where they orbit</h2><div class="shells" id="shells"></div></div>
     <div class="sec"><p class="note">Positions are computed live in your browser with the SGP4 model from CelesTrak's active satellite catalog. Earth imagery: NASA Blue Marble and Black Marble. Sizes are not to scale.</p></div>
   </div>
 </aside>
 
 <style>
-#card{position:fixed;z-index:7;left:12px;bottom:12px;width:min(360px,calc(100% - 24px));padding:14px 16px;border-radius:16px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--c,var(--acc));backdrop-filter:blur(12px);opacity:0;transform:translateY(8px);transition:.3s;pointer-events:none}
+#card{position:fixed;z-index:7;left:12px;bottom:calc(12px + var(--navd,0px));width:min(360px,calc(100% - 24px));padding:14px 16px;border-radius:16px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--c,var(--acc));backdrop-filter:blur(12px);opacity:0;transform:translateY(8px);transition:.3s;pointer-events:none}
 #card.show{opacity:1;transform:none;pointer-events:auto}
 #card small{color:var(--c,var(--acc));font-weight:500;font-size:12px}
 #card h3{margin:2px 0 8px;font-size:20px;line-height:1.15}
 #card dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
 #card dt{font-size:11px;color:var(--dim)}#card dd{margin:0;font-weight:500;font-variant-numeric:tabular-nums}
 #card .x{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.08)}
-@media(max-width:720px){#card{left:8px;right:8px;width:auto;bottom:calc(88px + env(safe-area-inset-bottom))}}
+@media(max-width:720px){#card{left:8px;right:8px;width:auto;bottom:calc(88px + var(--nav,0px))}}
 </style>
-<div id="card"><button class="x" id="cx" aria-label="Close">×</button><small id="cK"></small><h3 id="cN"></h3><dl id="cS"></dl></div>
+<div id="card"><button class="x" id="cx" aria-label="Close">×</button><small id="cK"></small><h3 id="cN"></h3><p id="cW" class="cw" hidden></p><dl id="cS"></dl><button class="gbtn" id="cG" hidden>See what it sees</button></div>
 
+<div id="gal" role="dialog" aria-label="Telescope images"><div class="gt"><b id="gT"></b><button class="x" id="gX" aria-label="Close">×</button></div><div class="gg" id="gG"></div></div>
+<div id="big" role="dialog" aria-label="Image"><button class="x" id="bX" aria-label="Close">×</button><div class="bi"><img id="bImg" alt=""></div><div class="bt"><b id="bT"></b><p id="bD"></p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script>
@@ -170,10 +204,25 @@ canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',
 canvas.addEventListener('wheel',e=>{e.preventDefault();idle=0;radT=Math.max(1.25,Math.min(16,radT*Math.exp(e.deltaY*.0012)))},{passive:false});
 
 /* ---------- satellites ---------- */
+const SCOPE={20580:['Hubble Space Telescope','Visible and ultraviolet light, since 1990',['hubble image galaxy','hubble nebula']],
+25867:['Chandra X-ray Observatory','X-rays from black holes and exploded stars, since 1999',['chandra composite image','chandra x-ray nebula']],
+25989:['XMM-Newton','ESA X-ray observatory, since 1999',['xmm-newton']],
+33053:['Fermi Gamma-ray Space Telescope','The most energetic light in the universe, since 2008',['fermi gamma-ray sky','fermi gamma-ray']],
+38358:['NuSTAR','High-energy X-rays, since 2012',['nustar black hole']],
+43435:['TESS','Hunts planets around nearby stars, since 2018',['tess exoplanet','transiting exoplanet survey satellite']],
+49954:['IXPE','X-ray polarization, since 2021',['ixpe x-ray image']],
+57800:['XRISM','X-ray spectroscopy, JAXA with NASA, since 2023',['xrism']],
+63182:['SPHEREx','Infrared map of the whole sky, since 2025',['spherex image','spherex first images']]};
+const FAR=[['James Webb Space Telescope','Infrared, 1.5 million km away at L2, since 2021',['NASA ESA CSA STScI','webb telescope captures','JWST first full-color images','webb galaxy','webb nebula'],'At L2'],
+['Euclid','ESA dark universe survey at L2, since 2023',['euclid'],'At L2'],
+['Nancy Grace Roman','Launched Aug 30, 2026, heading to L2. First images expected early 2027.',['roman space telescope'],'En route',true]];
+const BAD=/launch|engineer|clean ?room|install|integrat|ksc-|\bteam\b|brief|arriv|encapsul|\btest|ship|mirror|artist|concept|illustration|logo|model|crane|technician|president|biden|alignment|history|assembly|shield|orientation|protects|^\d+$/i;
+let GAL=[];
 const CL=[
  {k:'starlink',n:'Starlink',c:'#a9d4ff',m:s=>/^STARLINK/.test(s.n)},
  {k:'oneweb',n:'OneWeb',c:'#c39bff',m:s=>/^ONEWEB/.test(s.n)},
  {k:'station',n:'Stations',c:'#ff4d6d',m:s=>/^(ISS \(ZARYA\)|CSS \(TIANHE\))/.test(s.n)},
+ {k:'scope',n:'Telescopes',c:'#ff7ad9',m:s=>!!SCOPE[s.id]},
  {k:'nav',n:'Navigation',c:'#ffd34d',m:s=>s.mm>1.6&&s.mm<2.6||/^(GPS|NAVSTAR|GALILEO|BEIDOU|GLONASS|IRNSS|QZS)/.test(s.n)},
  {k:'geo',n:'Geostationary',c:'#ff8a4c',m:s=>s.mm>.95&&s.mm<1.06},
  {k:'leo',n:'Other low orbit',c:'#4dd0a8',m:s=>s.mm>=11},
@@ -246,7 +295,7 @@ function select(i){
   selLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(ptsA),new THREE.LineBasicMaterial({color:C.c,transparent:true,opacity:.85}));scene.add(selLine);
   if(!selDot){selDot=new THREE.Mesh(new THREE.RingGeometry(.03,.042,32),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,transparent:true}));scene.add(selDot)}
   selDot.visible=true;
-  $('card').style.setProperty('--c',C.c);$('cK').textContent=C.n;$('cN').textContent=s.n;$('card').classList.add('show');
+  const sc=SCOPE[s.id];$('card').style.setProperty('--c',C.c);$('cK').textContent=C.n;$('cN').textContent=sc?sc[0]:s.n;$('cW').hidden=!sc;$('cG').hidden=!sc;if(sc)$('cW').textContent=sc[1];$('card').classList.add('show');
   info();if(mob())sheet(false);
 }
 function info(){
@@ -258,12 +307,36 @@ function deselect(){sel=null;$('card').classList.remove('show');if(selLine){scen
 $('cx').onclick=deselect;
 function focusSat(i){const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],r=Math.hypot(x,y,z);th=Math.atan2(x,z);ph=Math.asin(y/r);radT=Math.max(r*1.9,2.2);idle=0;select(i)}
 
+/* ---------- telescopes + gallery ---------- */
+async function gallery(name,qs,loose){
+  $('gT').innerHTML=`${esc(name)}<small>Real images from NASA's Image and Video Library</small>`;$('gG').innerHTML='<div class="msg">Loading images…</div>';$('gal').classList.add('on');
+  const seen=new Set(),items=[];
+  for(const q of qs){try{const j=await (await fetch('https://images-api.nasa.gov/search?media_type=image&page_size=60&q='+encodeURIComponent(q))).json();
+    for(const it of j.collection.items){const d=it.data[0];if(!it.links||seen.has(d.nasa_id))continue;if(!loose&&BAD.test(d.title))continue;seen.add(d.nasa_id);
+      items.push({t:d.title,d:(d.description||'').replace(/<[^>]*>/g,'').slice(0,700),th:it.links[0].href,y:(d.date_created||'').slice(0,4)})}}catch(e){}}
+  GAL=items.slice(0,48);
+  $('gG').innerHTML=GAL.length?GAL.map((g,i)=>`<button data-i="${i}"><img loading="lazy" src="${esc(g.th)}" alt=""><span>${esc(g.t)}</span></button>`).join(''):'<div class="msg">No public images for this one in NASA\'s library yet.</div>';
+}
+$('gG').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const g=GAL[+b.dataset.i],im=$('bImg');
+  im.onerror=()=>{im.onerror=null;im.src=g.th};im.src=g.th.replace('~thumb','~medium');$('bT').textContent=g.t+(g.y?' · '+g.y:'');$('bD').textContent=g.d;$('big').classList.add('on')});
+$('gX').onclick=()=>$('gal').classList.remove('on');$('bX').onclick=()=>$('big').classList.remove('on');
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('big').classList.contains('on'))$('big').classList.remove('on');else $('gal').classList.remove('on')});
+function buildScopes(){
+  $('scopes').innerHTML=FAR.map((f,k)=>`<button class="sc" data-far="${k}"><i class="far"></i><span><b>${f[0]}</b><small>${f[1]}</small></span><em>${f[3]}</em></button>`).join('')+
+    Object.entries(SCOPE).map(([id,v])=>`<button class="sc" data-id="${id}"><i></i><span><b>${v[0]}</b><small>${v[1]}</small></span><em>${S.some(x=>x.id===+id)?'Show':''}</em></button>`).join('');
+}
+$('scopes').addEventListener('click',e=>{const b=e.target.closest('.sc');if(!b)return;
+  if(b.dataset.far){const f=FAR[+b.dataset.far];gallery(f[0],f[2],f[4]);return}
+  const id=+b.dataset.id,i=S.findIndex(x=>x.id===id);
+  if(i>=0){if(!show[i])$('fil').querySelector('[data-f=all]').click();focusSat(i)}else{const v=SCOPE[id];gallery(v[0],v[2])}});
+$('cG').onclick=()=>{if(sel===null)return;const v=SCOPE[S[sel].id];if(v)gallery(v[0],v[2])};
 /* ---------- UI ---------- */
 function buildUI(){
   const cnt=CL.map(c=>0);for(const s of S)cnt[s.c]++;
   $('fil').innerHTML=`<button data-f="all" class="on"><i style="--c:#fff"></i>All<em>${fmt(N)}</em></button>`+CL.map((c,i)=>cnt[i]?`<button data-f="${i}"><i style="--c:${c.c}"></i>${c.n}<em>${fmt(cnt[i])}</em></button>`:'').join('');
   const bands=[['Low orbit','< 2,000 km','#4dd0a8',s=>s.mm>=11],['Medium orbit','2,000 to 35,000 km','#ffd34d',s=>s.mm<11&&s.mm>1.06],['Geostationary','35,786 km','#ff8a4c',s=>s.mm>.95&&s.mm<=1.06],['Far and eccentric','beyond or elliptical','#d0d6e2',s=>s.mm<=.95]];
   const bc=bands.map(b=>S.filter(b[3]).length),mx=Math.max(...bc);
+  buildScopes();
   $('shells').innerHTML=bands.map((b,i)=>`<div><span>${b[0]}<br><small>${b[1]}</small></span><div><b style="font-weight:500">${fmt(bc[i])}</b><div class="bar" style="--c:${b[2]}"><i style="width:${bc[i]/mx*100}%"></i></div></div></div>`).join('');
 }
 $('fil').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;for(const x of $('fil').children)x.classList.toggle('on',x===b);
@@ -301,5 +374,6 @@ loadSats();
 }
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script src="nav.js"></script>
 </body>
 </html>

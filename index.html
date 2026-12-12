@@ -72,8 +72,8 @@ body.cinema #cine,body.cinema #cineX{display:block}
 </style>
 <header>
   <div><h1>Earth <span>Imager</span></h1><div id="src">Loading globe…</div></div>
-  <a class="hb play" href="play.html">Play</a>
-  <button class="hb" id="share">Share</button>
+  <button class="hb" id="share" aria-haspopup="menu" aria-expanded="false">Share</button>
+  <div id="shm" role="menu" hidden><button role="menuitem" id="shView"><b>Share this view</b><small>Opens exactly what you see</small></button><button role="menuitem" id="shCh"><b>Challenge a friend</b><small>Can they find this spot?</small></button></div>
 </header>
 <div id="toast" role="status"></div>
 <div id="cine"><small id="cnC"></small><h3 id="cnT"></h3><p id="cnD"></p></div>
@@ -124,7 +124,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 #tog{display:none}
 @media(max-width:720px){
   #panel{top:auto;left:0;right:0;bottom:0;width:auto;height:56vh;border-radius:20px 20px 0 0;border-width:1px 0 0;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
-  #panel.closed{transform:translateY(calc(100% - 70px - env(safe-area-inset-bottom)))}
+  #panel.closed{transform:translateY(calc(100% - 70px))}
   #tog{display:block;height:22px;width:100%;flex:none;background:none;border:0;padding:0;touch-action:none}
   #tog::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:8px auto 0}
   #tabs{border-bottom:0}
@@ -151,6 +151,12 @@ details.about{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 details.about summary{cursor:pointer;color:var(--dim);font-size:14px;min-height:36px;display:flex;align-items:center}
 details.about p{font-size:13px}
 #cats,.chips{scrollbar-width:none}#cats::-webkit-scrollbar,.chips::-webkit-scrollbar,#tabs::-webkit-scrollbar{display:none}
+
+#shm{position:absolute;top:calc(100% + 8px);left:0;z-index:20;width:250px;padding:6px;border-radius:14px;background:#0c111d;border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.6)}
+#shm button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:none;min-height:52px}
+#shm button:hover{background:rgba(255,255,255,.06)}
+#shm b{display:block;font-weight:500}#shm small{display:block;color:var(--dim);font-size:12px}
+header{position:fixed}
 #tabs{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
 @media(min-width:721px){#panel.closed{bottom:auto}#panel.closed .pane{display:none}#panel.closed #tabs{border-bottom:0}#panel.closed #tabs button[aria-selected=true]{border-color:transparent;color:var(--dim)}}
 </style>
@@ -263,9 +269,9 @@ details.about p{font-size:13px}
 #card p{margin:6px 0 0;font-size:14px;color:#c9d3e8}
 .maplibregl-ctrl-attrib{background:rgba(0,0,0,.5)!important;color:#aab!important;font-size:10px}
 .maplibregl-ctrl-attrib a{color:#cde!important}
-@media(max-width:720px){#hud{display:none}#card{top:auto;bottom:calc(80px + env(safe-area-inset-bottom));left:8px;right:8px;max-width:none;padding:10px 14px;pointer-events:auto;transform:translateY(8px)}#card.show{transform:none}#card h3{font-size:17px}#card p{font-size:13px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:720px){#hud{display:none}#card{top:auto;bottom:calc(80px + var(--nav,0px));left:8px;right:8px;max-width:none;padding:10px 14px;pointer-events:auto;transform:translateY(8px)}#card.show{transform:none}#card h3{font-size:17px}#card p{font-size:13px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group,.maplibregl-ctrl-scale{display:none}
-  .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:calc(74px + env(safe-area-inset-bottom))}}
+  .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:calc(74px + var(--nav,0px))}}
 </style>
 <div id="hud">—</div>
 
@@ -304,7 +310,8 @@ header{top:calc(12px + env(safe-area-inset-top))}
 #panel{top:calc(12px + env(safe-area-inset-top));bottom:calc(12px + env(safe-area-inset-bottom))}
 #live{padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
 #cineX{top:calc(12px + env(safe-area-inset-top))}
-@media(max-width:720px){#panel{top:auto;bottom:0;padding-bottom:env(safe-area-inset-bottom)}header{top:calc(8px + env(safe-area-inset-top))}}
+@media(max-width:720px){#panel{top:auto;bottom:var(--nav,0px);padding-bottom:0}header{top:calc(8px + env(safe-area-inset-top))}}
+#hud{bottom:calc(12px + var(--navd,0px))}.maplibregl-ctrl-bottom-left{bottom:var(--navd,0px)}.tag{bottom:calc(44px + var(--navd,0px))}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
@@ -460,7 +467,7 @@ $('tabs').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;
 let b0='layers';
 const mob=()=>innerWidth<=720;
 function sheet(open){$('panel').classList.toggle('closed',!open);mpad()}
-function mpad(){try{map.setPadding({right:!mob()&&!$('panel').classList.contains('closed')?372:0,bottom:mob()?70:0,top:0,left:0})}catch(e){}}
+function mpad(){try{map.setPadding({right:!mob()&&!$('panel').classList.contains('closed')?372:0,bottom:mob()?130:0,top:0,left:0})}catch(e){}}
 addEventListener('resize',mpad);map.once('load',mpad);
 function peek(){if(mob())sheet(false)}
 if(mob())sheet(false);
@@ -731,7 +738,14 @@ async function applyHash(){
     const ia=WB.findIndex(w=>w.d===a),ib=WB.findIndex(w=>w.d===b);if(ia>=0&&ib>=0){$('wbA').value=ia;$('wbB').value=ib;setCmp(true)}}
   setTimeout(()=>applying=false,500);return true;
 }
-$('share').onclick=async()=>{const url=location.origin+location.pathname+stateHash();
+const shm=$('shm');$('share').onclick=e=>{e.stopPropagation();const o=shm.hidden;shm.hidden=!o;$('share').setAttribute('aria-expanded',String(o))};
+document.addEventListener('click',e=>{if(!e.target.closest('#shm'))shm.hidden=true});
+$('shCh').onclick=async()=>{shm.hidden=true;const z=map.getZoom();if(z<9){toast('Zoom in on a spot first, then challenge');return}
+  const c=map.getCenter(),code=btoa(JSON.stringify([+c.lat.toFixed(5),+c.lng.toFixed(5),Math.round(z*10)/10])).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const url=location.origin+location.pathname.replace(/[^/]*$/,'')+'play.html#c='+code;
+  try{if(navigator.share){await navigator.share({title:'Where on Earth?',text:'I picked a spot on Earth. Can you find it?',url});return}}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);toast('Challenge link copied. Send it to a friend.')}catch(e){prompt('Copy this challenge link',url)}};
+$('shView').onclick=async()=>{shm.hidden=true;const url=location.origin+location.pathname+stateHash();
   try{if(navigator.share){await navigator.share({title:'Earth Imager',url});return}}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(url);toast('Link copied. It opens this exact view.')}catch(e){prompt('Copy this link',url)}};
 
@@ -817,4 +831,5 @@ map.on('error',e=>console.warn(e&&e.error&&e.error.message));
 }
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script src="nav.js"></script>
 </body>
