@@ -97,7 +97,7 @@ button{cursor:pointer}
 @media(max-width:720px){.count{display:none}}
 </style>
 <div id="load"><div><b>Tracking every satellite</b><span id="lt">Loading orbital data from CelesTrak…</span><i id="lp"></i></div></div>
-<div class="top"><div class="pill"><h1>Space</h1></div><div class="count" id="clock"></div></div>
+<div class="top"><div class="pill"><h1>Space</h1></div><a href="sky.html" class="pill" style="min-height:44px;text-decoration:none;color:#5fd4ff">Sky finder</a><a href="sky.html#live" class="pill" style="min-height:44px;text-decoration:none;color:#ff987e">Live sky</a><div class="count" id="clock"></div></div>
 
 <style>
 #sheet{position:fixed;z-index:6;right:12px;top:calc(64px + env(safe-area-inset-top));bottom:12px;width:340px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(14px);overflow:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
@@ -142,7 +142,7 @@ button{cursor:pointer}
     <div class="sec"><h2>Time</h2><div class="seg" id="warp"><button data-w="1" class="on">Live</button><button data-w="60">60×</button><button data-w="600">600×</button></div></div>
     <div class="sec"><h2>Find a satellite</h2><div class="srch"><input id="q" placeholder="ISS, Hubble, Starlink-1234…" autocomplete="off" aria-label="Search satellites"><div id="sug"></div></div></div>
     <div class="sec"><h2>Live from space</h2><div id="liveL">
-      <button class="sc lv" data-v="now"><i class="sun"></i><span><b>The Sun right now</b><small>NASA SDO, updated about every 15 minutes</small></span><em>Live</em></button>
+      <button class="sc lv" data-v="now"><i class="sun"></i><span><b>The Sun right now</b><small>NASA SDO, updated about every 15 minutes</small></span><em>Latest</em></button>
       <button class="sc lv" data-v="day"><i class="sun"></i><span><b>The Sun, last 48 hours</b><small>Time-lapse of flares and spinning sunspots</small></span><em>Video</em></button>
       <button class="sc lv" data-v="cme"><i class="sun"></i><span><b>Solar storms leaving the Sun</b><small>SOHO coronagraph, last day</small></span><em>Loop</em></button>
     </div></div>
@@ -394,6 +394,7 @@ function liveDraw(){
 }
 $('lC').addEventListener('click',e=>{const b=e.target.closest('button[data-w]');if(!b)return;lvW=+b.dataset.w;liveDraw()});
 $('liveL').addEventListener('click',e=>{const b=e.target.closest('.lv');if(b)liveOpen(b.dataset.v)});
+if(location.hash==='#sun')liveOpen('now');
 $('lX').onclick=()=>{lvStop();$('live').classList.remove('on');$('lS').innerHTML=''};
 /* ---------- UI ---------- */
 function buildUI(){

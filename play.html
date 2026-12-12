@@ -38,9 +38,33 @@ button{cursor:pointer}
 .muted{color:var(--dim)}
 a{color:var(--acc)}
 </style>
-</head>
+<style>
+[hidden]{display:none!important}
+#home .top{margin:0 0 18px}#home .top h1{font-size:17px}
+#home .hero h2{font-size:clamp(28px,4vw,44px)}#home .hero p{font-size:15px;margin-bottom:20px}
+#home .mode{background:#0c1321;border-color:#233247}#home .art{height:clamp(90px,15vw,170px)}
+#home .art b{font-weight:500;background:#040912de;backdrop-filter:blur(6px)}
+#home .bd{gap:7px}#home .bd p{font-size:14px}#home .st{margin-bottom:5px}
+#key summary,#home summary{cursor:pointer;min-height:44px;line-height:44px;color:#a9bed6;font-size:14px}
+#home .acts,.pair{display:grid;grid-template-columns:1.2fr 1fr;gap:8px}
+#home .acts button{padding:0 6px;font-size:14px}
+#home .pri{background:#5fd4ff;border:0;color:#061423}
+#home .invite{grid-column:1/-1;color:#8ddfff;display:flex;align-items:center;justify-content:center;gap:9px;border-color:#233e53;background:#0f2233}
+#inviteBox{padding:0;color:#eef3ff;background:#0c1321;border:1px solid #273951;border-radius:24px;width:min(410px,96vw);overflow:auto}
+#inviteBox::backdrop{background:#010611bb;backdrop-filter:blur(9px)}
+.invitePic{height:145px;background:#0d2538 center/cover}#home .art{background-color:#0d2538}
+.inside{padding:20px}.inside small{color:#5fd4ff;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.inside h2{margin:6px 0;font-size:27px;line-height:1.1}.inside p{color:#bbcbe0;margin:10px 0 20px}
+#cancelInvite{position:absolute;right:10px;top:10px;background:#070e1edf;border:1px solid #ffffff40;border-radius:50%;width:44px;height:44px;font-size:24px}
+#sendInvite{width:100%;margin-bottom:9px}.pair button{padding:0 6px}
+@media(max-width:640px){#inviteBox{margin:auto auto 0;width:100vw;max-width:100vw;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom)}#home .bd{padding:13px}#home .art{height:88px}#home .wrap{padding-inline:12px}}
+</style></head>
 <body>
 
+<dialog id="inviteBox" aria-labelledby="iTitle"><div class="invitePic"></div><div class="inside">
+<button id="cancelInvite" aria-label="Close">×</button><small id="iTag"></small><h2 id="iTitle"></h2><p id="iText"></p>
+<button class="btn acc" id="sendInvite">Share challenge</button>
+<div class="pair"><button class="btn" id="linkInvite">Copy link</button><button class="btn" id="startInvite">Play this set</button></div></div></dialog>
 <!-- HOME -->
 <style>
 #home{overflow-y:auto;background:radial-gradient(1200px 600px at 70% -10%,#12305a 0,transparent 60%),radial-gradient(800px 500px at 0% 100%,#3a1420 0,transparent 60%),var(--bg)}
@@ -66,36 +90,36 @@ a{color:var(--acc)}
   <div class="wrap">
     <div class="top"><h1>Earth <span>Imager</span> · Play</h1></div>
     <div class="hero">
-      <h2>How well do you<br>know the planet?</h2>
-      <p>Three games on real satellite imagery and real trade data. A new daily set every day, the same for everyone, so you can compare scores.</p>
+      <h2>Pick your challenge</h2>
+      <p>Play today’s set or send a friend the same practice round.</p>
     </div>
     <div class="modes">
       <article class="mode">
         <div class="art" id="art0"><b>5 rounds · solo or versus</b></div>
         <div class="bd">
           <h3>Where on Earth?</h3>
-          <p>Dropped into a real satellite view. Pan, zoom, read the clues, then pin your guess on the map. Up to 5,000 points a round.</p>
-          <div class="vs"><input id="p1" placeholder="Player 1" aria-label="Player 1 name"><input id="p2" placeholder="Player 2 (optional)" aria-label="Player 2 name"></div>
+          <p>Read the terrain. Drop your pin as close as you can.</p>
+          <details><summary>Players · solo or versus</summary><div class="vs"><input id="p1" placeholder="Player 1" aria-label="Player 1 name"><input id="p2" placeholder="Player 2 (optional)" aria-label="Player 2 name"></div></details>
           <div class="st" id="st0"></div>
-          <div class="acts"><button class="btn pri" data-go="woe" data-d="1">Daily challenge</button><button class="btn" data-go="woe" data-d="0">Practice</button></div>
+          <div class="acts"><button class="btn pri" data-go="woe" data-d="1">Daily challenge</button><button class="btn" data-go="woe" data-d="0">Practice</button><button class="btn invite" data-invite="woe" aria-label="Challenge a friend to Where on Earth?"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Challenge a friend</button></div>
         </div>
       </article>
       <article class="mode">
         <div class="art" id="art1"><b>6 guesses · daily</b></div>
         <div class="bd">
           <h3>Tradle from Orbit</h3>
-          <p>Guess the country from what it really exports. Each miss tells you how far and which way. Miss twice and you get a view from orbit.</p>
+          <p>Guess the country from exports. Two misses unlock a satellite clue.</p>
           <div class="st" id="st1"></div>
-          <div class="acts"><button class="btn pri" data-go="tra" data-d="1">Daily country</button><button class="btn" data-go="tra" data-d="0">Practice</button></div>
+          <div class="acts"><button class="btn pri" data-go="tra" data-d="1">Daily country</button><button class="btn" data-go="tra" data-d="0">Practice</button><button class="btn invite" data-invite="tra" aria-label="Challenge a friend to Tradle with satellite help"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Challenge a friend</button></div>
         </div>
       </article>
       <article class="mode">
         <div class="art" id="art2"><b>10 rounds · against the clock</b></div>
         <div class="bd">
           <h3>Landmark Blitz</h3>
-          <p>A famous place, straight down from orbit, slowly zooming out. Name it before the clock runs out. Streaks multiply your score.</p>
+          <p>Name the landmark as the view zooms out. You have 15 seconds.</p>
           <div class="st" id="st2"></div>
-          <div class="acts"><button class="btn pri" data-go="bl" data-d="1">Daily blitz</button><button class="btn" data-go="bl" data-d="0">Practice</button></div>
+          <div class="acts"><button class="btn pri" data-go="bl" data-d="1">Daily blitz</button><button class="btn" data-go="bl" data-d="0">Practice</button><button class="btn invite" data-invite="bl" aria-label="Challenge a friend to Landmark Blitz"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Challenge a friend</button></div>
         </div>
       </article>
     </div>
@@ -219,14 +243,14 @@ a{color:var(--acc)}
     <div class="thead"><button class="btn" id="tQuit">✕</button><h2>Tradle from Orbit</h2><span class="pill" id="tTag"></span></div>
     <p class="tq" id="tQ">Which country exports this?</p>
     <div id="tm"><div class="ld">Loading real trade data…</div></div>
-    <div class="legend" id="tLeg"></div>
+    <details id="key"><summary>Export categories</summary><div class="legend" id="tLeg"></div></details>
     <form class="tform" id="tForm" autocomplete="off"><input id="tIn" placeholder="Start typing a country" aria-label="Country guess" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" role="combobox" aria-controls="tSug" aria-expanded="false"><button class="btn pri" id="tGo">Guess</button><div id="tSug" role="listbox"></div></form>
     <div class="hints">
       <div class="hint" id="hO"><h4 id="h1T"></h4><div id="omap" hidden></div></div>
       <div class="hint" id="hR"><h4 id="h2T"></h4><div id="h2" class="hv"></div></div>
     </div>
     <div class="guesses" id="tG"></div>
-    <div class="done" id="tDone"><small class="muted" id="dS"></small><h3 id="dT"></h3><div id="fmap"></div><div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" id="dShare">Copy result</button><a class="btn" id="dGlobe" style="display:inline-grid;place-items:center;text-decoration:none">Explore on globe</a><button class="btn" id="dAgain">Practice another</button></div></div>
+    <div class="done" id="tDone"><small class="muted" id="dS"></small><h3 id="dT"></h3><div id="fmap"></div><div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" id="dShare">Share result</button><a class="btn" id="dGlobe" style="display:inline-grid;place-items:center;text-decoration:none">Explore on globe</a><button class="btn" id="dAgain">Practice another</button></div></div>
   </div>
 </section>
 
@@ -378,11 +402,11 @@ const LM=P.filter(p=>p[6]);
 /* ======================== WHERE ON EARTH ======================== */
 let W=null,vmap=null,gmap=null,gmk=null;
 const PC=['#5fd4ff','#ff6b4a'];
-function woeStart(daily,custom){
+function woeStart(daily,custom,seed=daily?today:newSeed()){
   const names=[$('p1').value.trim()||'Player 1',$('p2').value.trim()].filter(Boolean);
-  const r=daily?seeded('woe'+today):Math.random;
+  const r=seeded('woe'+seed);
   const rounds=custom||shuffle(P,r).slice(0,5);
-  W={daily,custom:!!custom,names,round:0,n:rounds.length,rounds,score:names.map(()=>0),hist:[],turn:0,guess:[],pen:1};
+  W={daily,seed,custom:!!custom,names,round:0,n:rounds.length,rounds,score:names.map(()=>0),hist:[],turn:0,guess:[],pen:1};
   show('woe');
   if(!vmap){
     vmap=new maplibregl.Map({container:'vmap',style:style(false,false),center:[0,0],zoom:2,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
@@ -453,14 +477,14 @@ const sq=pts=>pts>=4500?'🟩':pts>=2500?'🟨':pts>=800?'🟧':'🟥';
 function woeEnd(){
   const best=Math.max(...W.score),solo=W.names.length===1;
   if(solo&&!W.custom){const k='woe-stats',s=st(k)||{best:0,played:0,daily:{}};s.played++;s.best=Math.max(s.best,W.score[0]);if(W.daily)s.daily[today]=W.score[0];st(k,s)}
-  const share=`Earth Imager · Where on Earth?${W.daily?' '+today:''}\n`+W.names.map((n,i)=>`${W.names.length>1?n+': ':''}${fmtK(W.score[i])}/${fmtK(W.n*5000)} ${W.hist.map(h=>sq(h.g[i].pts)).join('')}`).join('\n')+`\n${location.origin+location.pathname}`;
+  const share=`Earth Imager · Where on Earth?${W.daily?' '+today:''}\n`+W.names.map((n,i)=>`${W.names.length>1?n+': ':''}${fmtK(W.score[i])}/${fmtK(W.n*5000)} ${W.hist.map(h=>sq(h.g[i].pts)).join('')}`).join('\n');
   const win=solo?'':W.score[0]===W.score[1]?'Dead heat':`${esc(W.names[W.score.indexOf(best)])} wins`;
   $('endIn').innerHTML=`<p class="muted">Where on Earth?${W.daily?' · Daily '+today:' · Practice'}</p><h2>${solo?rank(W.score[0]/W.n*5):win}</h2>
    <div class="win">${W.names.map((n,i)=>`<div><span class="muted" style="color:${PC[i]}">${esc(n)}</span><div class="big">${fmtK(W.score[i])}</div><span class="muted">of ${fmtK(W.n*5000)}</span></div>`).join('')}</div>
    <table class="tbl"><tr><th>Place</th>${W.names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr>${W.hist.map(h=>`<tr><td>${esc(h.p[0])}</td>${h.g.map(g=>`<td>${sq(g.pts)} ${fmtK(g.pts)} <span class="muted">· ${fmtK(g.km)} km</span></td>`).join('')}</tr>`).join('')}</table>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" id="eShare">Copy result</button><button class="btn pri" id="eAgain">Play practice round</button><button class="btn" id="eHome">Home</button></div>`;
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" id="eShare">Share result</button><button class="btn pri" id="eAgain">Play practice round</button><button class="btn" id="eHome">Home</button></div>`;
   show('end');
-  $('eShare').onclick=()=>copy(share);$('eAgain').onclick=()=>woeStart(false);$('eHome').onclick=()=>{show('home');stats()};
+  $('eShare').onclick=()=>send('Where on Earth?',share,W.custom?'c='+btoa(JSON.stringify(W.rounds[0].slice(1,4))):'woe/'+W.seed);$('eAgain').onclick=()=>woeStart(false);$('eHome').onclick=()=>{show('home');stats()};
 }
 const rank=s=>s>=22000?'Orbital genius':s>=17000?'Seasoned navigator':s>=11000?'Solid explorer':s>=6000?'Getting your bearings':'Lost in space';
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied. Paste it to your opponent.')}catch(e){prompt('Copy your result',t)}}
@@ -468,9 +492,9 @@ async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied.
 /* ======================== LANDMARK BLITZ ======================== */
 let loadTimer,roundToken=0;
 let B=null,bmap=null,bTick=null;
-function blStart(daily){
-  const r=daily?seeded('bl'+today):Math.random;
-  B={daily,r,round:0,set:shuffle(LM,r).slice(0,10),score:0,streak:0,best:0,right:0,hist:[]};
+function blStart(daily,seed=daily?today:newSeed()){
+  const r=seeded('bl'+seed);
+  B={daily,seed,r,round:0,set:shuffle(LM,r).slice(0,10),score:0,streak:0,best:0,right:0,hist:[]};
   show('bl');
   if(!bmap)bmap=new maplibregl.Map({container:'bmap',style:style(false,false),center:[0,0],zoom:3,interactive:false,attributionControl:{compact:true}});
   const game=B;setTimeout(()=>{if(B===game&&!B.lock){bmap.resize();blRound()}},50);
@@ -511,12 +535,12 @@ function blAnswer(btn){
 }
 function blEnd(){
   const s=st('bl-stats')||{best:0,played:0};s.played++;s.best=Math.max(s.best,B.score);st('bl-stats',s);
-  const share=`Earth Imager · Landmark Blitz${B.daily?' '+today:''}\n${fmtK(B.score)} pts · ${B.right}/10 · best streak ${B.best}\n${B.hist.map(h=>h.ok?'🟩':'🟥').join('')}\n${location.origin+location.pathname}`;
+  const share=`Earth Imager · Landmark Blitz${B.daily?' '+today:''}\n${fmtK(B.score)} pts · ${B.right}/10 · best streak ${B.best}\n${B.hist.map(h=>h.ok?'🟩':'🟥').join('')}`;
   $('endIn').innerHTML=`<p class="muted">Landmark Blitz${B.daily?' · Daily '+today:' · Practice'}</p><h2>${B.right>=9?'Eagle eye':B.right>=7?'Sharp spotter':B.right>=4?'Decent from orbit':'Needs more altitude'}</h2>
    <div class="win"><div><span class="muted">Score</span><div class="big">${fmtK(B.score)}</div></div><div><span class="muted">Correct</span><div class="big">${B.right}/10</div></div><div><span class="muted">Best streak</span><div class="big">${B.best}</div></div></div>
    <table class="tbl"><tr><th>Landmark</th><th>Result</th></tr>${B.hist.map(h=>`<tr><td>${esc(h.p[0])}</td><td>${h.ok?'🟩 +'+h.pts:'🟥'}</td></tr>`).join('')}</table>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" id="eShare">Copy result</button><button class="btn pri" id="eAgain">Practice again</button><button class="btn" id="eHome">Home</button></div>`;
-  show('end');$('eShare').onclick=()=>copy(share);$('eAgain').onclick=()=>blStart(false);$('eHome').onclick=()=>{show('home');stats()};
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" id="eShare">Share result</button><button class="btn pri" id="eAgain">Practice again</button><button class="btn" id="eHome">Home</button></div>`;
+  show('end');$('eShare').onclick=()=>send('Landmark Blitz',share,'bl/'+B.seed);$('eAgain').onclick=()=>blStart(false);$('eHome').onclick=()=>{show('home');stats()};
 }
 $('bQuit').onclick=()=>{roundToken++;clearTimeout(loadTimer);bmap?.stop();if(B){B.lock=true;cancelAnimationFrame(bTick)}show('home');stats()};
 
@@ -530,28 +554,34 @@ async function countries(){
   CTR=j.features.map(f=>{const q=f.properties,a3=(q.ISO_A3&&q.ISO_A3!=='-99'?q.ISO_A3:q.ADM0_A3);return {n:q.NAME,a3,a2:(q.ISO_A2_EH&&q.ISO_A2_EH!=='-99'?q.ISO_A2_EH:q.ISO_A2),cont:q.CONTINENT,reg:q.SUBREGION,lat:q.LABEL_Y,lon:q.LABEL_X,pop:q.POP_EST,f}}).filter(c=>CONT[c.cont]&&c.a3&&c.a3.length===3).sort((a,b)=>a.n<b.n?-1:1);
   return CTR;
 }
-async function oec(c){
-  for(const y of [2024,2023]){
+async function oec(c,year){
+  for(const y of year?[year]:[2024,2023]){
     try{const j=await (await fetch(`https://api-v2.oec.world/tesseract/data.jsonrecords?cube=trade_i_baci_a_92&drilldowns=Section,HS4&measures=Trade+Value&include=Exporter+Country:${CONT[c.cont]}${c.a3.toLowerCase()};Year:${y}`)).json();
       if(j.data&&j.data.length>20)return {y,d:j.data}}catch(e){}
   }
   return null;
 }
-async function traStart(daily){
-  show('tra');$('tm').innerHTML='<div class="ld">Loading real trade data…</div>';$('tG').innerHTML='';$('tDone').classList.remove('on');$('tLeg').innerHTML='';
+let tradeRun=0;
+async function traStart(daily,seed=daily?today:newSeed(),help=false,exact=null){
+  const run=++tradeRun;
+  $('tra').scrollTop=0;
+  $('key').open=false;show('tra');$('tm').innerHTML='<div class="ld">Loading real trade data…</div>';$('tG').innerHTML='';$('tDone').classList.remove('on');$('tLeg').innerHTML='';
   $('omap').hidden=true;$('h2').textContent='';T=null;hintText(0);
-  $('tTag').textContent=daily?'Daily · '+today:'Practice';$('tIn').value='';$('tIn').disabled=true;$('tGo').disabled=true;
+  $('tTag').textContent=daily?'Daily · '+today:help?'Assisted':'Practice';$('tIn').value='';$('tIn').disabled=true;$('tGo').disabled=true;
   try{await countries()}catch(e){$('tm').innerHTML='<div class="ld">Could not load country data.</div>';return}
-  const pool=CTR.filter(c=>c.pop>2e6);
-  const r=daily?seeded('tra'+today):Math.random;const order=shuffle(pool,r);
+  if(run!==tradeRun)return;const pool=CTR.filter(c=>c.pop>2e6);
+  const r=seeded('tra'+seed);// A friend invite always resolves to one exporter, even if OEC is slow.
+  const invitePool='JPN BRA CAN MEX IND USA CHN AUS DEU ITA ESP KOR GBR FRA NLD TUR ARG THA IDN SWE POL CHE ZAF CHL NZL NOR BEL AUT PRT DNK'.split(' ');
+  const code=invitePool[Math.floor(seeded('assisted'+seed)()*invitePool.length)];
+  const order=exact?[CTR[exact.index]].filter(Boolean):help?pool.filter(c=>c.a3===code):shuffle(pool,r);
   let ans=null,data=null;
-  for(const c of order.slice(0,8)){data=await oec(c);if(data){ans=c;break}}
-  if(!ans){$('tm').innerHTML='<div class="ld">Trade data is unavailable right now. Try again soon.</div>';return}
+  for(const c of order.slice(0,8)){data=await oec(c,exact?.year);if(run!==tradeRun)return;if(data){ans=c;break}}
+  if(!ans){$('tm').innerHTML='<div class="ld">Trade data unavailable.<button class="btn">Retry this country</button></div>';$('tm').querySelector('button').onclick=()=>traStart(daily,seed,help,exact);return}
   const saved=daily?(st('tra-day')||{})[today]:null;
-  T={daily,ans,data,g:[],over:false};
+  T={daily,seed,help,ans,data,g:[],over:false};
   treemap(data);$('tIn').disabled=false;$('tGo').disabled=false;
   T.quiet=true;if(saved&&saved.g){for(const n of saved.g)guess(n,true)}
-  rows();T.quiet=false;if(!T.over)$('tIn').focus();
+  rows();T.quiet=false;if(!T.over&&!mob())$('tIn').focus({preventScroll:true});
 }
 function treemap({y,d}){
   const tot=d.reduce((a,b)=>a+b['Trade Value'],0);
@@ -560,7 +590,7 @@ function treemap({y,d}){
   for(const i of small){agg[i.s]=agg[i.s]||{n:'Other '+i.s.toLowerCase(),s:i.s,si:i.si,v:0};agg[i.s].v+=i.v}
   items=[...big,...Object.values(agg).filter(a=>a.v/tot>=.002)].sort((a,b)=>b.v-a.v);
   const L=squarify(items,0,0,1000,600);
-  $('tm').innerHTML=L.map(i=>{const pc=i.v/tot*100,w=i.w/10,h=i.h/6,lab=i.w>70&&i.h>34;return `<div style="left:${i.x/10}%;top:${i.y/6}%;width:${w}%;height:${h}%;background:${SEC[(i.si-1)%SEC.length]}" title="${esc(i.n)} ${pc.toFixed(1)}%">${lab?`<b>${pc.toFixed(1)}%</b>${esc(i.n)}`:''}</div>`}).join('');
+  $('tm').innerHTML=L.map(i=>{const pc=i.v/tot*100,w=i.w/10,h=i.h/6,lab=i.w>(mob()?150:85)&&i.h>(mob()?84:52);return `<div style="left:${i.x/10}%;top:${i.y/6}%;width:${w}%;height:${h}%;background:${SEC[(i.si-1)%SEC.length]}" title="${esc(i.n)} ${pc.toFixed(1)}%">${lab?`<b>${pc.toFixed(1)}%</b>${esc(i.n)}`:''}</div>`}).join('');
   const secs=[...new Map(items.map(i=>[i.si,i.s])).entries()].sort((a,b)=>a[0]-b[0]);
   $('tLeg').innerHTML=secs.map(([si,s])=>`<span><i style="background:${SEC[(si-1)%SEC.length]}"></i>${esc(s)}</span>`).join('');
   $('tQ').innerHTML=`Which country exported <b>$${tot>=1e12?(tot/1e12).toFixed(2)+' trillion':tot>=1e9?(tot/1e9).toFixed(1)+' billion':(tot/1e6).toFixed(0)+' million'}</b> of goods in ${y}, in this mix?`;
@@ -590,15 +620,15 @@ function guess(n,quiet){
   if(!quiet)rows();
 }
 function hintText(miss){const lock=(n,need,lab)=>n>=need||(T&&T.over)?lab:`🔒 ${lab} · unlocks after ${need} misses (${Math.max(0,need-n)} to go)`;
-  $('h1T').textContent=lock(miss,2,'View from orbit');$('h2T').textContent=lock(miss,4,'Region');
-  $('hO').classList.toggle('open',miss>=2||!!(T&&T.over));$('hR').classList.toggle('open',miss>=4||!!(T&&T.over))}
+  $('h1T').textContent=T?.help?'Satellite clue · unlocked':lock(miss,2,'View from orbit');$('h2T').textContent=lock(miss,4,'Region');
+  $('hO').classList.toggle('open',T?.help||miss>=2||!!(T&&T.over));$('hR').classList.toggle('open',miss>=4||!!(T&&T.over))}
 const arrow=b=>['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'][Math.round(b/45)%8];
 function rows(){
   const html=[];for(let i=0;i<6;i++){const g=T.g[i];
     html.push(g?`<div class="gr"><span class="${g.km===0?'w':''}">${flag(g.c.a2)} ${esc(g.c.n)}</span><span>${g.km===0?'🎯':fmtK(g.km)+' km'}</span><span>${g.km===0?'🎉':arrow(g.b)}</span><span>${g.px}%</span></div>`:'<div class="gr em"><span>.</span><span>0000 km</span><span>⬆️</span><span>00%</span></div>')}
   $('tG').innerHTML=html.join('');
   const miss=T.g.filter(g=>g.km>0).length;
-  if(miss>=2||T.over)orbitHint();
+  if(T?.help||miss>=2||T.over)orbitHint();
   hintText(miss);
   if(miss>=4||T.over){if(!$('h2').textContent&&!T.over&&!T.quiet)toast('Hint unlocked: region');$('h2').textContent=T.ans.reg}
   if(T.over)traEnd();
@@ -617,7 +647,7 @@ function traEnd(){
   else outline(a);
   if(T.daily&&!T.counted){T.counted=1;const s=st('tra-stats')||{played:0,won:0,streak:0,last:null};
     if(!s.days||!s.days.includes(today)){s.days=[...(s.days||[]),today];s.played++;if(won){s.won++;const y=new Date();y.setDate(y.getDate()-1);const ys=y.getFullYear()+'-'+pad(y.getMonth()+1)+'-'+pad(y.getDate());s.streak=s.last===ys?s.streak+1:1;s.last=today}else s.streak=0;st('tra-stats',s)}}
-  T.share=`Tradle from Orbit${T.daily?' '+today:''} ${won?T.g.length:'X'}/6\n`+T.g.map(g=>{const f=Math.round(g.px/20);return '🟩'.repeat(f)+(g.px%20>=10&&f<5?'🟨':'')+'⬜'.repeat(Math.max(0,5-f-(g.px%20>=10&&f<5?1:0)))+' '+(g.km===0?'🎉':arrow(g.b))}).join('\n')+`\n${location.origin+location.pathname}`;
+  T.share=`Tradle from Orbit${T.daily?' '+today:''} ${won?T.g.length:'X'}/6\n`+T.g.map(g=>{const f=Math.round(g.px/20);return '🟩'.repeat(f)+(g.px%20>=10&&f<5?'🟨':'')+'⬜'.repeat(Math.max(0,5-f-(g.px%20>=10&&f<5?1:0)))+' '+(g.km===0?'🎉':arrow(g.b))}).join('\n');
 }
 function outline(a){
   const src={type:'FeatureCollection',features:[a.f]};
@@ -647,7 +677,7 @@ $('tSug').addEventListener('pointerdown',e=>e.preventDefault());
 $('tSug').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)pickSug(+b.dataset.i)});
 document.addEventListener('click',e=>{if(!e.target.closest('.tform'))$('tSug').classList.remove('on')});
 $('tForm').addEventListener('submit',e=>{e.preventDefault();if(sugL.length)pickSug(sugI);else if($('tIn').value.trim()){guess($('tIn').value);$('tIn').value='';suggest()}});
-$('dShare').onclick=()=>copy(T.share);$('dAgain').onclick=()=>traStart(false);$('tQuit').onclick=()=>{show('home');stats()};
+$('dShare').onclick=()=>send('Tradle from Orbit',T.share,'tra/'+T.seed+'/'+Number(T.help)+'/'+CTR.indexOf(T.ans)+'/'+T.data.y);$('dAgain').onclick=()=>traStart(false);$('tQuit').onclick=()=>{tradeRun++;show('home');stats()};
 
 /* ======================== HOME ======================== */
 function stats(){
@@ -660,9 +690,44 @@ function stats(){
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
   try{localStorage.setItem('play-names',JSON.stringify([$('p1').value.trim(),$('p2').value.trim()]))}catch(e){}
   const d=b.dataset.d==='1';({woe:woeStart,tra:traStart,bl:blStart})[b.dataset.go](d)});
+const newSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
+const gameNames={woe:'Where on Earth?',tra:'Tradle from Orbit',bl:'Landmark Blitz'};
+const link=hash=>location.origin+location.pathname+'#'+hash;
+async function send(title,text,hash){
+ const url=link(hash);
+ if(navigator.share)try{await navigator.share({title,text,url});return}catch(e){if(e.name==='AbortError')return}
+ await copy(text+'\n'+url);
+}
+function invitation(game,hash,received=false){
+ const title=gameNames[game],assisted=hash.split('/')[2]==='1';
+ const text=game==='bl'?'Practice Landmark Blitz with me. Same 10 landmarks, 15 seconds each. Can you beat my score?':game==='tra'?(assisted?'Try Tradle with satellite help. See the country from orbit from the first guess. You get six tries.':'Guess the same country from its exports. Two misses unlock your satellite clue.'):'Five satellite views, five pins. Who can get closer?';
+ const pic=$('art'+({woe:0,tra:1,bl:2})[game]);
+ document.querySelector('.invitePic').style.backgroundImage=pic.style.backgroundImage;
+ $('iTitle').textContent=title;$('iText').textContent=text;
+ $('iTag').textContent=received?'Friend challenge':'Practice together';
+ $('sendInvite').textContent=received?'Start challenge':'Share challenge';
+ $('startInvite').textContent=received?'Share':'Play this set';
+ $('linkInvite').textContent='Copy link';
+ const play=()=>{
+   $('inviteBox').close();const [,seed,help,index,year]=hash.split('/');
+   if(game==='bl')blStart(false,seed);
+   else if(game==='tra')traStart(false,seed,help==='1',index?{index:+index,year:+year}:null);
+   else{$('p2').value='';woeStart(false,null,seed)}
+ };
+ const share=()=>send(title,text,hash);
+ $('sendInvite').onclick=received?play:share;$('startInvite').onclick=received?share:play;
+ $('linkInvite').onclick=async()=>{try{await navigator.clipboard.writeText(link(hash));$('linkInvite').textContent='Copied ✓'}catch{prompt('Copy challenge link',link(hash))}};
+ $('inviteBox').showModal();
+}
+$('cancelInvite').onclick=()=>$('inviteBox').close();
+for(const b of document.querySelectorAll('[data-invite]'))b.onclick=()=>{
+ const g=b.dataset.invite;invitation(g,g+'/'+newSeed()+(g==='tra'?'/1':''));
+};
 stats();
+window.addEventListener('hashchange',()=>location.reload());
 const m=location.hash.slice(1);
-if(m.startsWith('c=')){try{const c=JSON.parse(atob(m.slice(2).replace(/-/g,'+').replace(/_/g,'/')));const [la,lo,z,nm]=c;if(isFinite(la)&&isFinite(lo)){$('p2').value='';setTimeout(()=>woeStart(false,[[String(nm||'Your friend\'s spot').slice(0,60),+la,+lo,Math.min(18,Math.max(10,+z||15)),'','Picked by a friend on Earth Imager.']]),50)}}catch(e){}}
+if(/^(?:bl|woe)\/[a-z0-9-]{1,16}$|^tra\/[a-z0-9-]{1,16}\/[01](?:\/\d{1,3}\/202[34])?$/.test(m))invitation(m.split('/')[0],m,true);
+else if(m.startsWith('c=')){try{const c=JSON.parse(atob(m.slice(2).replace(/-/g,'+').replace(/_/g,'/')));const [la,lo,z,nm]=c;if(isFinite(la)&&isFinite(lo)){$('p2').value='';setTimeout(()=>woeStart(false,[[String(nm||'Your friend\'s spot').slice(0,60),+la,+lo,Math.min(18,Math.max(10,+z||15)),'','Picked by a friend on Earth Imager.']]),50)}}catch(e){}}
 else if(m==='tradle')traStart(true);else if(m==='blitz')blStart(true);else if(m==='where')woeStart(true);
 }
 </script>
