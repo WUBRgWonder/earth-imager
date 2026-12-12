@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earth Imager · Poles</title>
+<meta name="description" content="The Arctic and Antarctica in real NASA satellite imagery: today from orbit, moonlit polar night, sea ice through the year, ice flow, and the key places.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#05070d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/ol@9.2.4/ol.css" rel="stylesheet">
+<style>
+:root{--bg:#05070d;--panel:rgba(10,14,24,.9);--line:rgba(255,255,255,.12);--ink:#eef3ff;--dim:#93a0bb;--acc:#5fd4ff;--hot:#ff6b4a;--ice:#cfefff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 "Space Grotesk",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#map{position:fixed;inset:0;background:#02040a}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<style>
+.top{position:fixed;z-index:5;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none}
+.top>*{pointer-events:auto}
+.pill{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px)}
+.back{display:inline-grid;place-items:center;min-height:36px;padding:0 10px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500;font-size:14px}
+.back:hover{background:rgba(255,255,255,.08)}
+.top h1{margin:0 6px 0 0;font-size:17px;line-height:1}
+.seg{display:flex;padding:4px;border-radius:14px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px)}
+.seg button{min-height:36px;padding:0 14px;border:0;border-radius:10px;background:none;color:var(--dim);font-weight:500}
+.seg button.on{background:var(--ice);color:#04121c}
+.badge{margin-left:auto;padding:7px 11px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--dim);backdrop-filter:blur(12px)}
+.badge b{color:var(--ink);font-weight:500}
+@media(max-width:720px){.top{flex-wrap:wrap}.badge{order:3;margin:0}}
+</style>
+<div class="top">
+  <div class="pill"><h1>Poles</h1></div>
+  <div class="seg" role="tablist" aria-label="Pole"><button id="bN" class="on" role="tab">Arctic</button><button id="bS" role="tab">Antarctic</button></div>
+  <div class="badge" id="sun"></div>
+</div>
+
+<style>
+#sheet{position:fixed;z-index:6;right:12px;top:calc(64px + env(safe-area-inset-top));bottom:12px;width:350px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(14px);overflow:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+#grab{display:none}
+.sec{padding:12px 14px 0}
+.sec h2{margin:0 0 8px;font-size:12px;font-weight:500;color:var(--dim)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips button{flex:none;min-height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:14px;font-weight:500}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.desc{font-size:13px;color:var(--dim);margin:8px 0 0;min-height:20px}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.btn{min-height:40px;padding:0 13px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-weight:500}
+.btn.on{background:var(--acc);color:#04121c;border-color:var(--acc)}
+.btn:disabled{opacity:.35}
+#dlab{flex:1;text-align:center;font-variant-numeric:tabular-nums;font-weight:500}
+.scroll{flex:1;overflow-y:auto;padding-bottom:14px}
+.place{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:10px;border:0;border-radius:12px;background:none}
+.place:hover,.place.on{background:rgba(255,255,255,.06)}
+.place i{flex:none;width:9px;height:9px;margin-top:6px;border-radius:50%;background:var(--hot)}
+.place b{display:block;font-weight:500;line-height:1.25}
+.place small{display:block;color:var(--dim);font-size:13px;line-height:1.35;margin-top:2px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.facts div{padding:10px;border-radius:12px;background:rgba(255,255,255,.05)}
+.facts b{display:block;font-size:20px;line-height:1.1}
+.facts span{font-size:12px;color:var(--dim)}
+@media(max-width:720px){
+  #sheet{left:0;right:0;top:auto;bottom:var(--nav,0px);width:auto;height:58vh;border-radius:20px 20px 0 0;border-width:1px 0 0}
+  #sheet.closed{transform:translateY(calc(100% - 126px))}
+  #grab{display:block;flex:none;height:22px;border:0;background:none;padding:0;touch-action:none}
+  #grab::before{content:"";display:block;width:40px;height:5px;margin:8px auto 0;border-radius:3px;background:rgba(255,255,255,.3)}
+  .sec:first-of-type{padding-top:2px}
+}
+</style>
+<aside id="sheet">
+  <button id="grab" aria-label="Expand or collapse"></button>
+  <div class="sec">
+    <div class="chips" id="lays"></div>
+    <p class="desc" id="ldesc"></p>
+  </div>
+  <div class="scroll">
+    <div class="sec" id="dateSec">
+      <div class="row"><button class="btn" id="dPrev" aria-label="Earlier">‹</button><span id="dlab"></span><button class="btn" id="dNext" aria-label="Later">›</button><button class="btn" id="play">Play year</button></div>
+    </div>
+    <div class="sec"><div class="row" style="margin-top:4px"><button class="btn on" id="coast">Coastlines</button><button class="btn on" id="pins">Places</button></div></div>
+    <div class="sec"><h2>By the numbers</h2><div class="facts" id="facts"></div></div>
+    <div class="sec"><h2>Places</h2><div id="places"></div></div>
+    <div class="sec"><p class="desc" style="font-size:12px">Imagery: NASA EOSDIS GIBS (VIIRS NOAA-20, AMSR2, Blue Marble, MEaSUREs). Polar stereographic projections EPSG:3413 and EPSG:3031.</p></div>
+  </div>
+</aside>
+
+<style>
+#card{position:fixed;z-index:7;left:12px;bottom:calc(12px + var(--navd,0px));max-width:380px;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--hot);backdrop-filter:blur(12px);opacity:0;transform:translateY(8px);transition:.3s;pointer-events:none}
+#card.show{opacity:1;transform:none;pointer-events:auto}
+#card h3{margin:0 0 3px;font-size:18px;line-height:1.15}
+#card p{margin:0;font-size:14px;color:#c9d3e8}
+#month{position:fixed;z-index:4;left:calc(50% - 181px);top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);padding:6px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:clamp(20px,3.4vw,30px);font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none;opacity:0;transition:opacity .3s}
+#month.show{opacity:1}
+.ol-attribution{display:none}
+.ol-zoom{top:auto;bottom:16px;left:auto;right:378px}
+.ol-zoom button{width:38px!important;height:38px!important;border-radius:10px!important;background:var(--panel)!important;color:var(--ink)!important;font-size:20px!important}
+@media(max-width:720px){#month{left:50%;top:calc(104px + env(safe-area-inset-top))}#card{left:8px;right:8px;max-width:none;bottom:calc(136px + var(--nav,0px))}.ol-zoom{display:none}}
+</style>
+<div id="card"><h3 id="cT"></h3><p id="cD"></p></div>
+<div id="month"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/proj4@2.11.0/dist/proj4.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/ol@9.2.4/dist/ol.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const mob=()=>innerWidth<=720;
+proj4.defs('EPSG:3413','+proj=stere +lat_0=90 +lat_ts=70 +lon_0=-45 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs');
+proj4.defs('EPSG:3031','+proj=stere +lat_0=-90 +lat_ts=-71 +lon_0=0 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs');
+ol.proj.proj4.register(proj4);
+const EXT=[-4194304,-4194304,4194304,4194304];
+const RES=[8192,4096,2048,1024,512,256];
+const grid=n=>new ol.tilegrid.TileGrid({origin:[-4194304,4194304],resolutions:RES.slice(0,n),tileSize:512});
+const NLEV={'250m':6,'500m':5,'1km':4};
+
+const yday=new Date();yday.setDate(yday.getDate()-1);
+const LAYERS={
+ today:{n:'Today',d:'True color from NOAA-20 for the chosen day. Dark areas are polar night.',id:'VIIRS_NOAA20_CorrectedReflectance_TrueColor',tms:'250m',ext:'jpg',dated:1,min:'2022-01-14'},
+ night:{n:'Night',d:'VIIRS Day/Night Band: the polar night lit by moonlight, auroras and towns.',id:'VIIRS_NOAA20_DayNightBand',tms:'1km',ext:'png',dated:1,min:'2022-01-01'},
+ ice:{n:'Sea ice',d:'AMSR2 microwave sea ice concentration. Sees through clouds and darkness. White is solid pack ice; colors show looser, broken ice. Press Play to watch a full year.',id:'AMSRU2_Sea_Ice_Concentration_12km',tms:'1km',ext:'png',dated:1,min:'2013-05-14',max:'2025-09-01',over:1},
+ relief:{n:'Relief',d:'NASA Blue Marble with shaded relief and the ocean floor.',id:'BlueMarble_ShadedRelief_Bathymetry',tms:'500m',ext:'jpg'},
+ flow:{n:'Ice flow',d:'MEaSUREs ice velocity: how fast the ice sheet slides toward the sea. Bright streams move kilometers a year.',idN:'MEaSUREs_Ice_Velocity_Greenland',idS:'MEaSUREs_Ice_Velocity_Antarctica',tN:'2008-12-01',tS:'1996-01-01',tms:'500m',ext:'png',over:1}
+};
+const POLE={
+ N:{code:'EPSG:3413',p:'epsg3413',fit:[-3300000,-3300000,3300000,3300000],
+  facts:[['15M km²','Typical winter sea ice peak'],['3.4M km²','Record summer low, 2012'],['1.7M km²','Greenland ice sheet'],['7.4 m','Sea level rise if Greenland melted']],
+  places:[
+   ['North Pole',90,0,'Floating sea ice a few meters thick over an ocean 4 km deep.'],
+   ['Alert, Nunavut',82.5,-62.35,'The northernmost permanently inhabited place on Earth.'],
+   ['Petermann Glacier',80.75,-60.75,'Calved ice islands larger than Manhattan in 2010 and 2012.'],
+   ['Summit Station, Greenland',72.58,-38.46,'Research camp 3,216 m up on top of the ice sheet.'],
+   ['Ilulissat Icefjord',69.17,-49.8,'Sermeq Kujalleq, among the fastest glaciers on Earth. UNESCO World Heritage site.'],
+   ['Svalbard, Longyearbyen',78.22,15.65,'The northernmost town, home of the Global Seed Vault.'],
+   ['Franz Josef Land',80.5,55,'191 ice-covered islands in the Russian Arctic.'],
+   ['Northwest Passage',74.3,-84,'The sea route across North America, opening as summer ice retreats.'],
+   ['Utqiaġvik, Alaska',71.29,-156.79,'The northernmost US town. The sun stays down for about two months each winter.']]},
+ S:{code:'EPSG:3031',p:'epsg3031',fit:[-3000000,-3000000,3000000,3000000],
+  facts:[['14M km²','Area of Antarctica'],['~90%','Share of Earth\'s ice'],['4.9 km','Thickest ice measured'],['−89.2°C','Coldest measured, Vostok 1983']],
+  places:[
+   ['South Pole Station',-90,0,'Amundsen-Scott Station, on about 2,700 m of ice.'],
+   ['McMurdo Station',-77.846,166.676,'The largest base in Antarctica, up to about 1,000 people in summer.'],
+   ['Mount Erebus',-77.53,167.15,'The southernmost active volcano, with a lava lake in its crater.'],
+   ['McMurdo Dry Valleys',-77.5,162,'Ice-free valleys among the driest places on Earth.'],
+   ['Ross Ice Shelf',-81.5,-175,'The largest ice shelf, about the size of France.'],
+   ['Thwaites Glacier',-75.5,-106.75,'The "Doomsday Glacier", about the size of Florida and retreating.'],
+   ['Pine Island Glacier',-75.17,-100,'The fastest-flowing glacier in Antarctica.'],
+   ['Larsen C Ice Shelf',-67.5,-62.5,'Calved iceberg A-68, about 5,800 km², in 2017.'],
+   ['Vinson Massif',-78.525,-85.617,'The highest peak in Antarctica, 4,892 m.'],
+   ['Lake Vostok',-77.5,106,'A lake the size of Lake Ontario, sealed under about 4 km of ice.']]}
+};
+
+let pole='N',lay='today',date=ymd(yday),coast=true,pins=true,map=null,base=null,top=null,coastL=null,pinL=null,playT=null;
+try{const s=JSON.parse(localStorage.getItem('poles')||'{}');if(s.pole)pole=s.pole}catch(e){}
+const gibs=(p,id,time,tms,ext)=>`https://gibs.earthdata.nasa.gov/wmts/${p}/best/${id}/default/${time||''}/${tms}/{z}/{y}/{x}.${ext}`;
+const src=(P,id,time,tms,ext)=>new ol.source.XYZ({projection:P.code,tileGrid:grid(NLEV[tms]),url:gibs(P.p,id,time,tms,ext),transition:200,wrapX:false});
+function sunText(){
+  const d=new Date(),doy=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),dec=23.44*Math.sin(2*Math.PI*(284+doy)/365);
+  const north=dec>0,lit=pole==='N'?north:!north;
+  return {lit,html:lit?'<b>24-hour daylight</b> at the pole':'<b>Polar night</b> at the pole'};
+}
+function build(){
+  const P=POLE[pole];
+  ol.proj.get(P.code).setExtent(EXT);
+  const view=new ol.View({projection:P.code,extent:EXT,constrainOnlyCenter:true,maxResolution:16384,minResolution:48,center:[0,0],resolution:8192});
+  base=new ol.layer.Tile({source:src(P,'BlueMarble_ShadedRelief_Bathymetry','','500m','jpg'),preload:2});
+  top=new ol.layer.Tile({preload:1});
+  coastL=new ol.layer.Tile({source:src(P,'Coastlines','','250m','png'),opacity:.6,visible:coast});
+  const feats=P.places.map((p,i)=>{const f=new ol.Feature({geometry:new ol.geom.Point(ol.proj.transform([p[2],Math.max(-89.999,Math.min(89.999,p[1]))],'EPSG:4326',P.code)),i});return f});
+  pinL=new ol.layer.Vector({declutter:true,source:new ol.source.Vector({features:feats}),visible:pins,style:f=>{const p=P.places[f.get('i')];return new ol.style.Style({image:new ol.style.Circle({radius:6,fill:new ol.style.Fill({color:'#ff6b4a'}),stroke:new ol.style.Stroke({color:'#fff',width:2})}),
+    text:new ol.style.Text({text:p[0],font:'500 13px "Space Grotesk",sans-serif',offsetY:-16,fill:new ol.style.Fill({color:'#fff'}),stroke:new ol.style.Stroke({color:'rgba(0,0,0,.8)',width:3})})})}});
+  if(map)map.setTarget(null);
+  $('map').innerHTML='';
+  map=new ol.Map({target:'map',layers:[base,top,coastL,pinL],view,controls:ol.control.defaults.defaults({attribution:false,rotate:false}),interactions:ol.interaction.defaults.defaults({altShiftDragRotate:false,pinchRotate:false})});
+  view.fit(mob()?P.fit.map(v=>v*.78):P.fit,{size:map.getSize()||[innerWidth,innerHeight],padding:mob()?[60,10,140,10]:[70,380,20,20]});
+  map.on('singleclick',e=>{const f=map.forEachFeatureAtPixel(e.pixel,x=>x,{hitTolerance:10});if(f)openPlace(f.get('i'));else{$('card').classList.remove('show');if(mob())sheet(false)}});
+  map.on('pointermove',e=>{if(!e.dragging)map.getTargetElement().style.cursor=map.hasFeatureAtPixel(e.pixel,{hitTolerance:10})?'pointer':''});
+  map.on('movestart',()=>{if(mob())sheet(false)});
+  const s=sunText();$('sun').innerHTML=s.html;
+  $('bN').classList.toggle('on',pole==='N');$('bS').classList.toggle('on',pole==='S');
+  $('facts').innerHTML=P.facts.map(f=>`<div><b>${f[0]}</b><span>${f[1]}</span></div>`).join('');
+  $('places').innerHTML=P.places.map((p,i)=>`<button class="place" data-i="${i}"><i></i><span><b>${p[0]}</b><small>${p[3]}</small></span></button>`).join('');
+  setLay(lay==='today'&&!s.lit?'night':lay,true);
+}
+function setLay(k,quiet){
+  stop();lay=k;const L=LAYERS[k],P=POLE[pole];
+  if(L.max&&date>L.max)date=L.max;if(L.min&&date<L.min)date=L.min;
+  if(k==='relief')top.setSource(null);
+  else if(k==='flow')top.setSource(src(P,pole==='N'?L.idN:L.idS,pole==='N'?L.tN:L.tS,L.tms,L.ext));
+  else top.setSource(src(P,L.id,date,L.tms,L.ext));
+  top.setOpacity(L.over?.85:1);
+  $('lays').innerHTML=Object.entries(LAYERS).map(([id,l])=>`<button data-k="${id}" class="${id===k?'on':''}">${l.n}</button>`).join('');
+  $('ldesc').textContent=L.d+(k==='ice'&&L.max?` Data runs to ${L.max}.`:'');
+  $('dateSec').style.display=L.dated?'':'none';$('play').style.display=k==='ice'?'':'none';
+  $('dlab').textContent=new Date(date+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+  const mx=L.max||ymd(new Date());$('dNext').disabled=date>=mx;
+  try{localStorage.setItem('poles',JSON.stringify({pole}))}catch(e){}
+}
+function shift(n){const L=LAYERS[lay];const d=new Date(date+'T12:00');d.setDate(d.getDate()+n);const s=ymd(d);if(s>(L.max||ymd(new Date()))||(L.min&&s<L.min))return;date=s;setLay(lay)}
+let frames=[];
+function stop(){if(playT){clearInterval(playT);playT=null}for(const f of frames)map.removeLayer(f.l);frames=[];top.setVisible(true);$('play').textContent='Play year';$('play').classList.remove('on');$('month').classList.remove('show')}
+function play(){
+  if(playT||frames.length){stop();setLay('ice');return}
+  const L=LAYERS.ice,y=+L.max.slice(0,4)-1,P=POLE[pole];let pend=0,loaded=0;
+  $('play').textContent='Stop';$('play').classList.add('on');$('month').classList.add('show');$('month').textContent='Loading year…';
+  frames=Array.from({length:12},(_,m)=>{const d=`${y}-${pad(m+1)}-15`,so=src(P,L.id,d,L.tms,L.ext),l=new ol.layer.Tile({source:so,opacity:.004,preload:0});
+    so.on('tileloadstart',()=>pend++);so.on(['tileloadend','tileloaderror'],()=>{pend--;loaded++});return {d,l}});
+  frames.forEach((f,i)=>map.getLayers().insertAt(2+i,f.l));
+  top.setVisible(false);
+  const t0=Date.now();
+  const wait=setInterval(()=>{if(!frames.length){clearInterval(wait);return}
+    $('month').textContent=`Loading year · ${Math.min(99,Math.round(loaded/Math.max(1,loaded+pend)*100))}%`;
+    if((pend<=0&&loaded>0)||Date.now()-t0>9000){clearInterval(wait);let m=0;
+      const step=()=>{frames.forEach((f,i)=>f.l.setOpacity(i===m?.9:.004));date=frames[m].d;
+        $('month').textContent=new Date(date+'T12:00').toLocaleDateString(undefined,{month:'short',year:'numeric'});$('dlab').textContent=$('month').textContent;m=(m+1)%12};
+      step();playT=setInterval(step,900)}},250);
+}
+function openPlace(i){
+  const P=POLE[pole],p=P.places[i];
+  $('cT').textContent=p[0];$('cD').textContent=p[3];$('card').classList.add('show');
+  for(const b of $('places').children)b.classList.toggle('on',+b.dataset.i===i);
+  const c=ol.proj.transform([p[2],Math.max(-89.999,Math.min(89.999,p[1]))],'EPSG:4326',P.code);
+  map.getView().animate({center:c,resolution:Math.min(map.getView().getResolution(),1024),duration:1600});
+  if(mob())sheet(false);
+}
+function sheet(open){$('sheet').classList.toggle('closed',!open)}
+$('lays').addEventListener('click',e=>{const k=e.target.dataset.k;if(k)setLay(k)});
+$('places').addEventListener('click',e=>{const b=e.target.closest('.place');if(b)openPlace(+b.dataset.i)});
+$('dPrev').onclick=()=>shift(-1);$('dNext').onclick=()=>shift(1);$('play').onclick=play;
+$('coast').onclick=()=>{coast=!coast;$('coast').classList.toggle('on',coast);coastL.setVisible(coast)};
+$('pins').onclick=()=>{pins=!pins;$('pins').classList.toggle('on',pins);pinL.setVisible(pins)};
+$('bN').onclick=()=>{if(pole!=='N'){pole='N';$('card').classList.remove('show');build()}};
+$('bS').onclick=()=>{if(pole!=='S'){pole='S';$('card').classList.remove('show');build()}};
+$('card').onclick=()=>$('card').classList.remove('show');
+{let y0=null,moved=false;const g=$('grab');
+  g.addEventListener('pointerdown',e=>{y0=e.clientY;moved=false;g.setPointerCapture(e.pointerId)});
+  g.addEventListener('pointermove',e=>{if(y0===null)return;const dy=e.clientY-y0;if(Math.abs(dy)>30&&!moved){moved=true;sheet(dy<0)}});
+  g.addEventListener('pointerup',()=>{if(!moved)sheet($('sheet').classList.contains('closed'));y0=null})}
+const h=location.hash.slice(1);if(h==='antarctic')pole='S';if(h==='arctic')pole='N';
+if(mob())sheet(false);
+build();
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+<script src="nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earth Imager · NYC Live</title>
+<meta name="description" content="New York City live: the Northeast from the GOES-19 weather satellite every 5 minutes, and 27 NYC DOT street cameras refreshing in real time.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#05070d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#05070d;--panel:rgba(12,16,26,.92);--card:#0c111c;--line:rgba(255,255,255,.1);--ink:#eef3ff;--dim:#93a0bb;--acc:#5fd4ff;--hot:#ff6b4a;--live:#ff3b5c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Space Grotesk",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1100px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + var(--nav,0px) + var(--navd,0px))}
+h1{margin:0;font-size:clamp(30px,6vw,46px);line-height:1.02;letter-spacing:-.02em}
+h1 span{color:var(--acc)}
+.sub{margin:6px 0 18px;color:#c9d3e8;max-width:620px}
+h2{margin:26px 0 10px;font-size:20px;line-height:1.15}
+h2 small{display:block;font-size:13px;font-weight:400;color:var(--dim);margin-top:3px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--live);margin-right:6px;vertical-align:1px;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>NYC <span>Live</span></h1>
+  <p class="sub">The city right now, from 35,786 km up and from street level.</p>
+
+<style>
+.orbit{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.sat{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:1;border:1px solid var(--line)}
+.sat img{width:100%;height:100%;object-fit:cover;display:block}
+.sat .ld{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim)}
+.sat .stamp{position:absolute;left:10px;top:10px;padding:5px 10px;border-radius:10px;background:rgba(0,0,0,.65);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.ctl{display:flex;gap:8px;align-items:center;margin-top:10px}
+.btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-weight:500;text-decoration:none;color:var(--ink);display:inline-grid;place-items:center}
+.btn.on{background:var(--acc);color:#04121c;border-color:var(--acc)}
+input[type=range]{flex:1;accent-color:var(--acc)}
+.facts{display:flex;flex-direction:column;gap:10px}
+.fact{padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.fact b{display:block;font-weight:500;margin-bottom:2px}
+.fact span{color:var(--dim);font-size:14px}
+.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.links a{padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;min-height:64px}
+.links a b{display:block;font-weight:500}.links a small{color:var(--dim);font-size:12px}
+.links a:hover{border-color:var(--acc)}
+@media(max-width:720px){.orbit{grid-template-columns:minmax(0,1fr)}}
+</style>
+  <h2><span class="dot"></span>From orbit<small>GOES-19 weather satellite over the Northeast. A new frame every 5 minutes, about 20 minutes behind real time.</small></h2>
+  <div class="orbit">
+    <div>
+      <div class="sat" id="sat"><div class="ld" id="satLd">Loading the last 3 hours…</div><img id="satImg" alt="GOES-19 view of the Northeast US"><div class="stamp" id="satT" hidden></div></div>
+      <div class="ctl"><button class="btn on" id="satPlay">Pause</button><input type="range" id="satR" min="0" max="0" value="0" aria-label="Frame"><a class="btn" id="satFull" href="https://cdn.star.nesdis.noaa.gov/GOES19/ABI/SECTOR/ne/GEOCOLOR/1200x1200.jpg" target="_blank" rel="noopener">Full size</a></div>
+    </div>
+    <div class="facts">
+      <div class="fact"><b>Where to look</b><span>Find Long Island poking east into the Atlantic. NYC sits where it meets the coast, at the mouth of the Hudson.</span></div>
+      <div class="fact"><b>Day and night</b><span>GeoColor shows true color in daylight and switches to city lights after dark, so you can watch the Northeast light up at dusk.</span></div>
+      <div class="links">
+        <a href="./#v=40.7128,-74.0060,12.6,28,55&b=esri&t=1"><b>NYC in 3D</b><small>High-res satellite on the globe</small></a>
+        <a href="./#v=40.73,-73.95,7.5,0,0&b=viirs"><b>NYC from orbit today</b><small>NOAA-20 daily image</small></a>
+      </div>
+    </div>
+  </div>
+
+<style>
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px 12px;padding:0 14px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:14px;font-weight:500}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}
+@media(max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+.cam{position:relative;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#000;aspect-ratio:22/15;text-align:left}
+.cam img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .3s}
+.cam img.ok{opacity:1}
+.cam span{position:absolute;left:0;right:0;bottom:0;padding:18px 9px 7px;font-size:13px;font-weight:500;line-height:1.2;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+.cam i{position:absolute;top:7px;left:7px;padding:2px 7px;border-radius:6px;background:var(--live);font-style:normal;font-size:10px;font-weight:700;letter-spacing:.02em}
+.cam.off i{background:#555}
+.note{font-size:12px;color:var(--dim);margin-top:14px}
+</style>
+  <h2><span class="dot"></span>Street level<small>NYC DOT traffic cameras. Stills refresh every few seconds while on screen.</small></h2>
+  <div class="chips" id="grp"></div>
+  <div class="grid" id="cams"></div>
+  <p class="note">Satellite: NOAA/NESDIS STAR, GOES-19 ABI GeoColor. Cameras: NYC Department of Transportation, webcams.nyctmc.org. Cameras sometimes go offline for maintenance.</p>
+</div>
+
+<style>
+#view{position:fixed;inset:0;z-index:50;background:#000;display:none;flex-direction:column}
+#view.on{display:flex}
+#view .vt{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+#view .vt b{flex:1;font-size:17px;line-height:1.2}
+#view .vt small{display:block;color:var(--dim);font-weight:400;font-size:12px}
+#view .vi{flex:1;display:grid;place-items:center;min-height:0;touch-action:pan-y}
+#view .vi img{max-width:100%;max-height:100%;object-fit:contain}
+#view .vb{display:flex;gap:8px;justify-content:center;padding:10px 12px calc(14px + env(safe-area-inset-bottom))}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);font-size:22px}
+</style>
+<div id="view" role="dialog" aria-label="Camera viewer">
+  <div class="vt"><b id="vN"></b><button class="x" id="vX" aria-label="Close">×</button></div>
+  <div class="vi" id="vI"><img id="vImg" alt="Live camera"></div>
+  <div class="vb"><button class="btn" id="vP" aria-label="Previous camera">‹ Prev</button><a class="btn" id="vG">On the globe</a><button class="btn" id="vNx" aria-label="Next camera">Next ›</button></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+/* ---------- GOES-19 Northeast loop ---------- */
+const NE='https://cdn.star.nesdis.noaa.gov/GOES19/ABI/SECTOR/ne/GEOCOLOR/';
+let F=[],fi=0,ft=null;
+function stamp(d){const y=d.getUTCFullYear(),doy=Math.floor((Date.UTC(y,d.getUTCMonth(),d.getUTCDate())-Date.UTC(y,0,0))/864e5);return String(y)+String(doy).padStart(3,'0')+pad(d.getUTCHours())+pad(d.getUTCMinutes())}
+async function loop(){
+  const now=new Date(Date.now()-18*60e3);let m=now.getUTCMinutes();m=Math.floor((m-1)/5)*5+1;if(m<1){now.setUTCHours(now.getUTCHours()-1);m=56}
+  now.setUTCMinutes(m,0,0);const t0=now.getTime(),list=[];
+  for(let k=17;k>=0;k--){const d=new Date(t0-k*10*60e3);list.push({u:`${NE}${stamp(d)}_GOES19-ABI-ne-GEOCOLOR-600x600.jpg`,t:d})}
+  const ok=await Promise.all(list.map(f=>new Promise(r=>{const i=new Image();i.onload=()=>r(true);i.onerror=()=>r(false);i.src=f.u})));
+  F=list.filter((f,i)=>ok[i]);
+  if(!F.length){$('satImg').src=NE+'600x600.jpg';$('satLd').hidden=true;return}
+  $('satLd').hidden=true;$('satT').hidden=false;$('satR').max=F.length-1;show(F.length-1);play(true);
+}
+function show(i){fi=(i+F.length)%F.length;$('satImg').src=F[fi].u;$('satR').value=fi;$('satT').textContent=F[fi].t.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}
+function play(on){clearInterval(ft);ft=null;$('satPlay').textContent=on?'Pause':'Play';$('satPlay').classList.toggle('on',on);if(on)ft=setInterval(()=>show(fi+1),350)}
+$('satPlay').onclick=()=>play(!ft);
+$('satR').addEventListener('input',e=>{play(false);show(+e.target.value)});
+loop();
+
+/* ---------- NYC DOT cameras ---------- */
+const CAMS=[["Midtown","Times Square","f3d82b25-6b10-44c7-ae89-30df075a7ac8",40.758722,-73.98536],["Midtown","Times Square, 7th Ave","bc2fd2da-1d56-46fa-a1ab-8674fac93877",40.756707,-73.986442],["Midtown","Rockefeller Center","62ecb539-5e6c-40ff-a771-ea77153cc4ed",40.757839,-73.979362],["Midtown","5th Ave at 42nd St","f4e822f7-d2a2-4146-851c-04b2fa6d5265",40.753492,-73.980897],["Midtown","Columbus Circle","c880d0c4-db84-44c2-9f00-62f21a83b5d0",40.768532,-73.98209],["Midtown","5th Ave at Central Park","b5a78bda-3ca9-4ad4-bd03-4cee70baba2d",40.764289,-73.973023],["Midtown","Intrepid, West Side","2be7f4d2-3a72-45ba-95ad-b526643ef248",40.764275,-73.998569],["Downtown","World Trade Center","5beee073-18a8-4349-af6b-75eff7a78371",40.712078,-74.010108],["Downtown","Brooklyn Bridge walkway","0f3b6031-fe36-43df-b2c7-6120e0580309",40.709046,-74.000735],["Downtown","Battery Park","7cfc551d-403d-46a8-aa74-89f472b7136b",40.70461,-74.0142],["Downtown","Union Square","d47d2f63-cdc1-4f28-bc4c-e64ac07e4f1d",40.73483,-73.99087],["Downtown","Canal St, Chinatown","b6369867-aa5f-4df3-8af3-dcac2eb0dfc8",40.719655,-74.001842],["Upper East Side","York Ave at 72nd St","d45fb588-de4c-4139-9e27-5b2d4c371b3d",40.76687,-73.9538],["Upper East Side","FDR Drive at 73rd St","5adef8a1-5ad0-4a73-8d87-e1e545ba8cbb",40.766599,-73.950845],["Upper East Side","Park Ave at 72nd St","b062d611-e0e8-40be-a180-c583391276f5",40.77114,-73.963907],["Upper East Side","Queensboro Bridge","975c7dd6-d6d7-4eaa-843d-fbe8eb7a1eb3",40.75906,-73.959466],["Upper West Side","Central Park, 72nd St","3f04a686-f97c-4187-8968-cb09265e08ff",40.770785,-73.978337],["Brooklyn","Cobble Hill, Hicks St","2ade65cd-0d12-4c31-9a65-da75d9d62d4e",40.6846,-74.0009],["Brooklyn","Atlantic Ave at Henry St","821d0c4e-f43f-4968-ad2d-566e40e53df6",40.690718,-73.996235],["Brooklyn","Atlantic Ave at Hicks St","8820f260-11c9-49dd-8839-0ff47707b6f2",40.691006,-73.99784],["Brooklyn","Brooklyn Bridge Park","95f77270-6143-4522-b55e-a3ef8cc48e18",40.691928,-73.999892],["Brooklyn","DUMBO, Old Fulton St","9010e3c3-c888-43d4-9c26-59e9b802dbcb",40.702956,-73.994687],["Brooklyn","Barclays Center","053afe02-e1b3-4bea-9995-787e72c7fff4",40.683572,-73.976083],["Brooklyn","Grand Army Plaza","1c51b3ec-3d29-4025-928d-4e182e7c0bd5",40.672744,-73.968781],["Bridges","Brooklyn Bridge entrance","60fbce69-38fa-42b2-9ae8-41aea66abddf",40.699961,-73.986828],["Bridges","Williamsburg Bridge","a9979a0c-71f2-4f5e-a87c-4d29c1104d5c",40.717805,-73.985691],["Bridges","Verrazzano Bridge","7d06c900-a5e5-49ca-96b9-93a0662a2069",40.606337,-74.031758]];
+const url=id=>`https://webcams.nyctmc.org/api/cameras/${id}/image?t=${Date.now()}`;
+let grp='All';try{grp=localStorage.getItem('nyc-grp')||'All'}catch(e){}
+const G=['All',...new Set(CAMS.map(c=>c[0]))];if(!G.includes(grp))grp='All';
+function drawChips(){$('grp').innerHTML=G.map(g=>`<button class="${g===grp?'on':''}" data-g="${g}">${g}</button>`).join('')}
+function drawCams(){
+  $('cams').innerHTML=CAMS.map((c,i)=>grp==='All'||c[0]===grp?`<button class="cam" data-i="${i}"><img alt="" data-id="${c[2]}"><i>LIVE</i><span>${c[1]}</span></button>`:'').join('');
+  for(const im of $('cams').querySelectorAll('img')){im.onload=()=>{im.classList.add('ok');im.closest('.cam').classList.remove('off')};im.onerror=()=>{im.closest('.cam').classList.add('off');im.closest('.cam').querySelector('i').textContent='OFFLINE'};io.observe(im)}
+}
+const vis=new Set();
+const io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting){vis.add(e.target);if(!e.target.src)e.target.src=url(e.target.dataset.id)}else vis.delete(e.target)}},{rootMargin:'100px'});
+setInterval(()=>{if(document.hidden||$('view').classList.contains('on'))return;for(const im of vis){if(!im.isConnected){vis.delete(im);continue}const n=new Image();n.onload=()=>{im.src=n.src};n.src=url(im.dataset.id)}},5000);
+$('grp').addEventListener('click',e=>{const g=e.target.dataset.g;if(!g)return;grp=g;try{localStorage.setItem('nyc-grp',g)}catch(x){}vis.clear();drawChips();drawCams()});
+drawChips();drawCams();
+
+/* ---------- Fullscreen viewer ---------- */
+let vi=-1,vt=null;
+const order=()=>CAMS.map((c,i)=>i).filter(i=>grp==='All'||CAMS[i][0]===grp);
+function open(i){vi=i;const c=CAMS[i];$('vN').innerHTML=`${c[1]}<small>${c[0]} · live, refreshing every 2 seconds</small>`;$('vImg').src=url(c[2]);
+  $('vG').href=`./#v=${c[3]},${c[4]},17.3,0,55&b=esri&t=1`;$('view').classList.add('on');clearInterval(vt);
+  vt=setInterval(()=>{const n=new Image();n.onload=()=>{$('vImg').src=n.src};n.src=url(CAMS[vi][2])},2000)}
+function close(){$('view').classList.remove('on');clearInterval(vt)}
+function step(d){const o=order(),k=o.indexOf(vi);open(o[(k+d+o.length)%o.length])}
+$('cams').addEventListener('click',e=>{const b=e.target.closest('.cam');if(b)open(+b.dataset.i)});
+$('vX').onclick=close;$('vP').onclick=()=>step(-1);$('vNx').onclick=()=>step(1);
+addEventListener('keydown',e=>{if(!$('view').classList.contains('on'))return;if(e.key==='Escape')close();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+{let x0=null;$('vI').addEventListener('pointerdown',e=>x0=e.clientX);$('vI').addEventListener('pointerup',e=>{if(x0!==null&&Math.abs(e.clientX-x0)>50)step(e.clientX<x0?1:-1);x0=null})}
+}
+</script>
+<script src="nav.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
