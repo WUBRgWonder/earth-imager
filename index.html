@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Earth Imager</title>
+<meta name="claude:search" content="Interactive 3D globe app showing real satellite imagery with a guided tour of striking places on Earth. Like a space-dark Google Earth.">
 <meta name="description" content="Interactive 3D globe of real satellite imagery: Esri high-res, NASA Blue Marble, daily VIIRS and MODIS, Black Marble night lights, sea surface temperature, plus a guided tour of Earth's most striking places.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
@@ -120,7 +121,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
     <h2>All real imagery</h2>
     <p>Every pixel is a real satellite or aerial capture, streamed live as map tiles.</p>
     <p><b>Esri World Imagery</b>: mosaic of Maxar, Airbus and other satellite and aerial sources, down to roughly 30 cm per pixel in many cities.</p>
-    <p><b>NASA GIBS</b>: Blue Marble Next Generation, daily VIIRS (Suomi NPP) and MODIS (Terra) true-color swaths, Black Marble night lights, and MUR sea surface temperature.</p>
+    <p><b>NASA GIBS</b>: Blue Marble Next Generation, daily VIIRS (NOAA-20) and MODIS (Aqua) true-color swaths, Black Marble night lights, and MUR sea surface temperature.</p>
     <p>Daily layers are near real time. Gaps and diagonal seams are real orbit swath edges; black areas are polar night.</p>
     <p>Tips: drag to rotate, scroll or pinch to zoom, right-drag or two-finger drag to tilt. Arrow keys step the tour.</p>
     <p><a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener">NASA GIBS</a> · <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener">Esri World Imagery</a></p>
@@ -151,14 +152,14 @@ const gibs=(layer,lvl,ext,time)=>G+layer+'/default/'+(time??'{TIME}')+'/GoogleMa
 const BASES=[
  {id:'esri',name:'High-res satellite',desc:'Esri World Imagery. Sharpest available, zoom to street level.',url:ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',max:19,attr:'Imagery © Esri, Maxar, Earthstar Geographics, GIS User Community'},
  {id:'bm',name:'Blue Marble',desc:'NASA cloud-free Earth mosaic with ocean floor relief.',url:gibs('BlueMarble_ShadedRelief_Bathymetry',8,'jpeg',''),max:8,attr:'NASA Blue Marble, GIBS'},
- {id:'viirs',name:'Today from orbit (VIIRS)',desc:'Suomi NPP true color for the chosen date. Real clouds, storms, smoke.',url:gibs('VIIRS_SNPP_CorrectedReflectance_TrueColor',9,'jpg'),max:9,dated:1,attr:'NASA EOSDIS GIBS, VIIRS SNPP'},
- {id:'modis',name:'Daily MODIS Terra',desc:'Terra satellite true color, archive back to 2000.',url:gibs('MODIS_Terra_CorrectedReflectance_TrueColor',9,'jpg'),max:9,dated:1,attr:'NASA EOSDIS GIBS, MODIS Terra'},
+ {id:'viirs',name:'Today from orbit (VIIRS)',desc:'NOAA-20 true color for the chosen date. Real clouds, storms, smoke.',url:gibs('VIIRS_NOAA20_CorrectedReflectance_TrueColor',9,'jpg'),max:9,dated:1,attr:'NASA EOSDIS GIBS, VIIRS NOAA-20'},
+ {id:'modis',name:'Daily MODIS Aqua',desc:'Aqua satellite true color, archive back to 2002.',url:gibs('MODIS_Aqua_CorrectedReflectance_TrueColor',9,'jpg'),max:9,dated:1,attr:'NASA EOSDIS GIBS, MODIS Aqua'},
  {id:'night',name:'Black Marble night lights',desc:'NASA composite of Earth at night from VIIRS.',url:gibs('VIIRS_Black_Marble',8,'png','2016-01-01'),max:8,attr:'NASA Black Marble, GIBS'}
 ];
 const OVERS=[
  {id:'labels',name:'Borders and place names',desc:'Esri reference labels.',url:ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',max:19,attr:'Labels © Esri'},
  {id:'sst',name:'Sea surface temperature',desc:'MUR global SST for the chosen date.',url:gibs('GHRSST_L4_MUR_Sea_Surface_Temperature',7,'png'),max:7,dated:1,attr:'NASA JPL MUR SST, GIBS'},
- {id:'snow',name:'Snow cover',desc:'MODIS Terra daily snow cover.',url:gibs('MODIS_Terra_NDSI_Snow_Cover',8,'png'),max:8,dated:1,attr:'NASA MODIS Snow, GIBS'}
+ {id:'snow',name:'Snow cover',desc:'MODIS Aqua daily snow cover.',url:gibs('MODIS_Aqua_NDSI_Snow_Cover',8,'png'),max:8,dated:1,attr:'NASA MODIS Snow, GIBS'}
 ];
 
 const SPOTS=[
@@ -199,7 +200,7 @@ const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const yday=new Date();yday.setDate(yday.getDate()-1);
 let date=ymd(yday);
-$('date').value=date;$('date').max=ymd(new Date());$('date').min='2000-02-24';
+$('date').value=date;$('date').max=ymd(new Date());$('date').min='2002-07-04';
 
 const st=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
 let base=st('ei-base')||'esri';
