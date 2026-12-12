@@ -12,21 +12,25 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - name: Download active satellite catalog from CelesTrak
+      - name: Download active satellite catalog from CelesTrak (keep last good copy if unavailable)
         run: |
-          curl -fsSL -A "EarthImager/1.0 (github.com/WUBRgWonder/earth-imager)" \
-            "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle" -o active.tle
-          lines=$(wc -l < active.tle)
-          echo "Lines: $lines"
-          test "$lines" -gt 3000
-          date -u +%Y-%m-%dT%H:%M:%SZ > updated.txt
+          if curl -fsSL --retry 3 --retry-delay 20 --connect-timeout 30 -A "EarthImager/1.0 (github.com/WUBRgWonder/earth-imager)" \
+               "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle" -o active.tle && [ "$(wc -l < active.tle)" -gt 3000 ]; then
+            echo "Fresh catalog: $(wc -l < active.tle) lines"
+            date -u +%Y-%m-%dT%H:%M:%SZ > updated.txt
+          else
+            echo "CelesTrak unavailable or not updated yet, keeping previous copy"
+            curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/active.tle" -o active.tle
+            curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/updated.txt" -o updated.txt || date -u +%Y-%m-%dT%H:%M:%SZ > updated.txt
+            test "$(wc -l < active.tle)" -gt 3000
+          fi
       - name: Download Earth textures for the Space view (NASA Blue Marble and Black Marble)
         run: |
           W="https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&CRS=EPSG:4326&BBOX=-90,-180,90,180&FORMAT=image/jpeg"
           for sz in 2048 4096; do
             h=$((sz/2))
-            curl -fsSL "$W&LAYERS=BlueMarble_NextGeneration&WIDTH=$sz&HEIGHT=$h" -o earth-day-$sz.jpg
-            curl -fsSL "$W&LAYERS=VIIRS_Black_Marble&TIME=2016-01-01&WIDTH=$sz&HEIGHT=$h" -o earth-night-$sz.jpg
+            curl -fsSL --retry 3 "$W&LAYERS=BlueMarble_NextGeneration&WIDTH=$sz&HEIGHT=$h" -o earth-day-$sz.jpg
+            curl -fsSL --retry 3 "$W&LAYERS=VIIRS_Black_Marble&TIME=2016-01-01&WIDTH=$sz&HEIGHT=$h" -o earth-night-$sz.jpg
           done
           ls -la *.jpg
       - name: Publish to the data branch (single commit, no history growth)
