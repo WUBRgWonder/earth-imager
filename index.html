@@ -49,9 +49,27 @@ header h1{margin:0;font-size:20px;line-height:1.05;font-weight:700;letter-spacin
 header h1 span{color:var(--acc)}
 #src{font-size:12px;color:var(--dim)}
 </style>
+<style>
+.hb{display:inline-grid;place-items:center;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);text-decoration:none;font-weight:500;font-size:14px}
+.hb.play{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700}
+#toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-80px);z-index:30;padding:10px 16px;border-radius:10px;background:#fff;color:#05070d;font-weight:500;transition:.3s}
+#toast.show{transform:translate(-50%,0)}
+#cine{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:40px 24px 28px;background:linear-gradient(transparent,rgba(0,0,0,.85));pointer-events:none;display:none}
+#cine small{color:var(--hot);font-size:13px;font-weight:500}
+#cine h3{margin:2px 0 4px;font-size:clamp(28px,5vw,48px);line-height:1.05}
+#cine p{margin:0;max-width:640px;color:#d8e0f0}
+#cineX{position:fixed;top:12px;right:12px;z-index:7;display:none}
+body.cinema #panel,body.cinema header,body.cinema #hud,body.cinema #card,body.cinema .maplibregl-ctrl-bottom-right{display:none}
+body.cinema #cine,body.cinema #cineX{display:block}
+</style>
 <header>
   <div><h1>Earth <span>Imager</span></h1><div id="src">Loading globe…</div></div>
+  <a class="hb play" href="play.html">Play</a>
+  <button class="hb" id="share">Share</button>
 </header>
+<div id="toast" role="status"></div>
+<div id="cine"><small id="cnC"></small><h3 id="cnT"></h3><p id="cnD"></p></div>
+<button class="hb" id="cineX">Exit cinematic</button>
 
 <style>
 #panel{position:fixed;top:12px;right:12px;bottom:12px;width:360px;z-index:5;display:flex;flex-direction:column;background:var(--panel);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:transform .3s}
@@ -134,6 +152,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
       <button class="btn on" id="spin">Spin</button>
       <button class="btn on" id="globe">Globe</button>
       <button class="btn" id="home">Reset</button>
+      <button class="btn" id="terr">3D terrain</button>
     </div>
     <div class="row">
       <input type="text" id="goto" placeholder="lat, lon  e.g. 27.99, 86.92" aria-label="Go to coordinates">
@@ -143,7 +162,8 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 
   <section class="pane" id="p-tour" hidden>
     <div class="row">
-      <button class="btn" id="tourBtn">Start auto tour</button>
+      <button class="btn" id="cineBtn">Cinematic</button>
+      <button class="btn" id="tourBtn">Auto tour</button>
       <button class="btn" id="tPrev" aria-label="Previous spot">‹</button>
       <button class="btn" id="tNext" aria-label="Next spot">›</button>
     </div>
@@ -173,6 +193,10 @@ input[type=range]{flex:1;accent-color:var(--acc)}
     <div class="row"><button class="btn on" id="satBtn">Show on globe</button><button class="btn" id="follow">Follow selected</button></div>
     <div id="satInfo" style="font-size:13px;color:var(--dim);margin-bottom:8px">Loading orbits…</div>
     <div id="satList"></div>
+    <h2>ISS passes you can see</h2>
+    <p style="font-size:14px">The ISS is the third-brightest thing in the night sky. It's visible when it passes over you just after dusk or before dawn, while it's still in sunlight.</p>
+    <div class="row"><button class="btn" id="passBtn">Find passes near me</button></div>
+    <div id="passes"></div>
     <p style="font-size:13px;color:var(--dim)">Positions computed live in your browser from CelesTrak orbital elements using the SGP4 model. Dashed line is the next 90 minutes of the selected satellite's path.</p>
   </section>
 
@@ -613,7 +637,125 @@ $('lvHere').onclick=()=>{const f=lvF[lvI];if(!f||!f.c)return;lvClose();stopSpin(
 window.addEventListener('keydown',e=>{if($('live').hidden)return;e.stopImmediatePropagation();
   if(e.key==='Escape')lvClose();if(e.key==='ArrowRight'){lvPlay(false);lvShow(lvI+1)}if(e.key==='ArrowLeft'){lvPlay(false);lvShow(lvI-1)}if(e.key===' '){e.preventDefault();lvPlay(!lvT)}},true);
 
-map.on('load',()=>{setBase(base);spinStep()});
+/* ---------- Toast ---------- */
+let toastT;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
+
+/* ---------- 3D terrain ---------- */
+let terr=false;
+function setTerr(on){terr=on;$('terr').classList.toggle('on',on);
+  if(!map.getSource('dem'))map.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14,attribution:'Terrain: Mapzen, AWS Open Data'});
+  map.setTerrain(on?{source:'dem',exaggeration:1.4}:null);
+  if(on&&map.getPitch()<20&&map.getZoom()>7)map.easeTo({pitch:60,duration:1500})}
+$('terr').onclick=()=>setTerr(!terr);
+
+/* ---------- Shareable links ---------- */
+function stateHash(){
+  const c=map.getCenter(),q=new URLSearchParams();
+  q.set('v',[c.lat.toFixed(4),c.lng.toFixed(4),map.getZoom().toFixed(2),Math.round(map.getBearing()),Math.round(map.getPitch())].join(','));
+  q.set('b',base);if(BASES.find(b=>b.id===base).dated||activeDated())q.set('d',date);
+  const ov=OVERS.filter(o=>map.getLayoutProperty(o.id,'visibility')==='visible').map(o=>o.id);if(ov.length)q.set('o',ov.join(','));
+  if(cmp&&WB.length)q.set('c',WB[+$('wbA').value].d+','+WB[+$('wbB').value].d);
+  if(terr)q.set('t','1');
+  return '#'+q.toString();
+}
+let applying=false;
+map.on('moveend',()=>{if(!applying&&!cinema&&map.loaded())try{history.replaceState(null,'',stateHash())}catch(e){}});
+async function applyHash(){
+  const q=new URLSearchParams(location.hash.slice(1));if(!q.get('v'))return false;
+  applying=true;stopSpin();
+  const [la,lo,z,br,pi]=q.get('v').split(',').map(Number);
+  if(q.get('d'))setDate(q.get('d'));
+  if(q.get('b')&&BASES.find(b=>b.id===q.get('b')))pickBase(q.get('b'));
+  for(const id of (q.get('o')||'').split(',').filter(Boolean)){const i=document.querySelector(`#overs input[value="${id}"]`);if(i){i.checked=true;map.setLayoutProperty(id,'visibility','visible')}}
+  if(q.get('t'))setTerr(true);
+  map.jumpTo({center:[lo,la],zoom:z,bearing:br||0,pitch:pi||0});
+  if(q.get('c')){const [a,b]=q.get('c').split(',');for(let k=0;k<40&&!WB.length;k++)await new Promise(r=>setTimeout(r,250));
+    const ia=WB.findIndex(w=>w.d===a),ib=WB.findIndex(w=>w.d===b);if(ia>=0&&ib>=0){$('wbA').value=ia;$('wbB').value=ib;setCmp(true)}}
+  setTimeout(()=>applying=false,500);return true;
+}
+$('share').onclick=async()=>{const url=location.origin+location.pathname+stateHash();
+  try{if(navigator.share){await navigator.share({title:'Earth Imager',url});return}}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);toast('Link copied. It opens this exact view.')}catch(e){prompt('Copy this link',url)}};
+
+/* ---------- Cinematic flyovers ---------- */
+let cinema=false,cineTok=0;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const moveDone=()=>new Promise(r=>map.once('moveend',r));
+async function runCinema(){
+  const tok=++cineTok;cinema=true;document.body.classList.add('cinema');stopSpin();if(cmp)setCmp(false);pickBase('esri');setTerr(true);
+  const list=vis();let k=Math.max(0,list.indexOf(cur));
+  while(tok===cineTok){
+    const i=list[k%list.length],s=SPOTS[i];cur=i;k++;
+    $('cnC').textContent=s[1];$('cnT').textContent=s[0];$('cnD').textContent=s[5];
+    const b0=Math.random()*360;
+    map.flyTo({center:[s[3],s[2]],zoom:Math.min(s[4]-.3,16),pitch:62,bearing:b0,duration:8000,curve:1.8,essential:true});
+    await moveDone();if(tok!==cineTok)return;
+    map.easeTo({bearing:b0+100,duration:14000,easing:n=>n});
+    await moveDone();if(tok!==cineTok)return;
+  }
+}
+function stopCinema(){cineTok++;cinema=false;document.body.classList.remove('cinema');map.stop();map.easeTo({pitch:0,duration:1200})}
+$('cineBtn').onclick=runCinema;$('cineX').onclick=stopCinema;
+window.addEventListener('keydown',e=>{if(cinema&&e.key==='Escape')stopCinema()});
+
+/* ---------- ISS visible passes ---------- */
+const R2D=180/Math.PI,D2R=Math.PI/180;
+function sunEci(t){const n=t/864e5+2440587.5-2451545,L=(280.46+.9856474*n)*D2R,g=(357.528+.9856003*n)*D2R,lam=L+(1.915*Math.sin(g)+.02*Math.sin(2*g))*D2R,eps=(23.439-4e-7*n)*D2R,AU=1.496e8;
+  return {x:AU*Math.cos(lam),y:AU*Math.cos(eps)*Math.sin(lam),z:AU*Math.sin(eps)*Math.sin(lam)}}
+const look=(obs,eci,gm)=>satellite.ecfToLookAngles(obs,satellite.eciToEcf(eci,gm));
+function sunlit(r,su){const m=Math.hypot(su.x,su.y,su.z),s={x:su.x/m,y:su.y/m,z:su.z/m},d=r.x*s.x+r.y*s.y+r.z*s.z;if(d>0)return true;
+  return Math.hypot(r.x-d*s.x,r.y-d*s.y,r.z-d*s.z)>6371}
+const compass=a=>['N','NE','E','SE','S','SW','W','NW'][Math.round(((a*R2D)%360+360)%360/45)%8];
+function findPasses(lat,lon,days){
+  const iss=satRecs.find(r=>r.i===0);if(!iss)return[];
+  const obs={latitude:lat*D2R,longitude:lon*D2R,height:.05},out=[];let cur=null;const t0=Date.now();
+  for(let t=t0;t<t0+days*864e5;t+=20e3){
+    const d=new Date(t),p=satellite.propagate(iss.rec,d);if(!p.position)continue;const gm=satellite.gstime(d),la=look(obs,p.position,gm);
+    if(la.elevation>10*D2R){
+      if(!cur)cur={s:t,az0:la.azimuth,max:0,vis:false};
+      if(la.elevation>cur.max){cur.max=la.elevation;cur.tm=t}
+      cur.e=t;cur.az1=la.azimuth;
+      const su=sunEci(t);if(!cur.vis&&look(obs,su,gm).elevation<-6*D2R&&sunlit(p.position,su))cur.vis=true;
+    }else if(cur){out.push(cur);cur=null}
+  }
+  return out;
+}
+function ics(p,place){const f=t=>new Date(t).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Earth Imager//EN','BEGIN:VEVENT','UID:iss-'+p.s+'@earth-imager','DTSTAMP:'+f(Date.now()),'DTSTART:'+f(p.s-5*60e3),'DTEND:'+f(p.e),
+    'SUMMARY:ISS pass, look '+compass(p.az0)+' to '+compass(p.az1),'DESCRIPTION:Rises at '+new Date(p.s).toLocaleTimeString()+' in the '+compass(p.az0)+', peaks '+Math.round(p.max*R2D)+'° high, sets in the '+compass(p.az1)+'. Near '+place+'.',
+    'BEGIN:VALARM','TRIGGER:-PT10M','ACTION:DISPLAY','DESCRIPTION:ISS pass in 10 minutes','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')}
+let PASS=[];
+function showPasses(lat,lon,place){
+  $('passes').innerHTML='<p style="font-size:13px;color:var(--dim)">Computing the next 5 days of orbits…</p>';
+  setTimeout(()=>{
+    PASS=findPasses(lat,lon,5).filter(p=>p.vis);
+    $('passes').innerHTML=`<p style="font-size:13px;color:var(--dim)">For ${esc(place)}. Tap a pass to add it to your calendar with a 10-minute alert.</p>`+
+      (PASS.length?PASS.map((p,i)=>{const d=new Date(p.s),hi=Math.round(p.max*R2D);
+        return `<button class="li" data-p="${i}" style="--c:${hi>40?'#ffd34d':'#93a0bb'}"><i></i><span><b>${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}, ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</b><small>${compass(p.az0)} to ${compass(p.az1)} · ${Math.max(1,Math.round((p.e-p.s)/60e3))} min · peaks ${hi}°${hi>40?' · bright':''}</small></span><em>+ Cal</em></button>`}).join('')
+      :'<p>No visible passes in the next 5 days. The ISS goes through dark stretches of a week or two, then comes back for evening runs.</p>');
+  },30);
+}
+$('passBtn').onclick=()=>{
+  if(!satRecs.length){toast('Orbits still loading');return}
+  const fb=()=>showPasses(40.7128,-74.006,'New York City (location not shared)');
+  if(!navigator.geolocation)return fb();
+  $('passes').innerHTML='<p style="font-size:13px;color:var(--dim)">Asking for your location…</p>';
+  navigator.geolocation.getCurrentPosition(p=>showPasses(p.coords.latitude,p.coords.longitude,'your location ('+p.coords.latitude.toFixed(2)+', '+p.coords.longitude.toFixed(2)+')'),fb,{timeout:8000,maximumAge:36e5});
+};
+$('passes').addEventListener('click',e=>{const b=e.target.closest('.li');if(!b)return;const p=PASS[+b.dataset.p];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics(p,'you')],{type:'text/calendar'}));a.download='iss-pass.ics';document.body.appendChild(a);a.click();a.remove();toast('Calendar event downloaded')});
+
+/* ---------- New events since last visit ---------- */
+{
+  let last=null;try{last=localStorage.getItem('ei-lastvisit')}catch(e){}
+  const mark=()=>{try{localStorage.setItem('ei-lastvisit',new Date().toISOString())}catch(e){}};
+  const iv=setInterval(()=>{if(!EV.length)return;clearInterval(iv);
+    const n=last?EV.filter(e=>e.d>last).length:0;
+    if(n){const t=document.querySelector('#tabs [data-p=events]');t.textContent=`Events · ${n} new`;t.addEventListener('click',()=>{t.textContent='Events';mark()},{once:true})}else mark()},1000);
+}
+
+map.on('load',async()=>{setBase(base);if(!(await applyHash()))spinStep()});
 map.on('error',e=>console.warn(e&&e.error&&e.error.message));
 }
 </script>
