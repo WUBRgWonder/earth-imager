@@ -20,9 +20,18 @@ jobs:
           echo "Lines: $lines"
           test "$lines" -gt 3000
           date -u +%Y-%m-%dT%H:%M:%SZ > updated.txt
+      - name: Download Earth textures for the Space view (NASA Blue Marble and Black Marble)
+        run: |
+          W="https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&CRS=EPSG:4326&BBOX=-90,-180,90,180&FORMAT=image/jpeg"
+          for sz in 2048 4096; do
+            h=$((sz/2))
+            curl -fsSL "$W&LAYERS=BlueMarble_NextGeneration&WIDTH=$sz&HEIGHT=$h" -o earth-day-$sz.jpg
+            curl -fsSL "$W&LAYERS=VIIRS_Black_Marble&TIME=2016-01-01&WIDTH=$sz&HEIGHT=$h" -o earth-night-$sz.jpg
+          done
+          ls -la *.jpg
       - name: Publish to the data branch (single commit, no history growth)
         run: |
-          git init -q pub && mv active.tle updated.txt pub/ && cd pub
+          git init -q pub && mv active.tle updated.txt earth-*.jpg pub/ && cd pub
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q -b data && git add . && git commit -qm "Satellite catalog $(cat updated.txt)"
