@@ -28,12 +28,6 @@ button{cursor:pointer}
 #map,#map2{position:fixed;inset:0}
 #map2{z-index:1;pointer-events:none;clip-path:inset(0 0 0 50%)}
 #map2[hidden]{display:none}
-
-header{top:calc(12px + env(safe-area-inset-top))}
-#panel{top:calc(12px + env(safe-area-inset-top));bottom:calc(12px + env(safe-area-inset-bottom))}
-#live{padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
-#cineX{top:calc(12px + env(safe-area-inset-top))}
-@media(max-width:720px){#panel{top:auto;bottom:calc(8px + env(safe-area-inset-bottom))}header{top:calc(8px + env(safe-area-inset-top))}}
 </style>
 </head>
 <body>
@@ -277,6 +271,14 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 </div>
 <div id="card"><small id="cCat"></small><h3 id="cT"></h3><p id="cD"></p></div>
 
+<style>
+header{top:calc(12px + env(safe-area-inset-top))}
+#panel{top:calc(12px + env(safe-area-inset-top));bottom:calc(12px + env(safe-area-inset-bottom))}
+#live{padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+#cineX{top:calc(12px + env(safe-area-inset-top))}
+@media(max-width:720px){#panel{top:auto;bottom:calc(8px + env(safe-area-inset-bottom))}header{top:calc(8px + env(safe-area-inset-top))}}
+
+</style>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script>

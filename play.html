@@ -34,12 +34,6 @@ button{cursor:pointer}
 .btn:disabled{opacity:.4;cursor:default}
 .muted{color:var(--dim)}
 a{color:var(--acc)}
-
-.hud{top:calc(10px + env(safe-area-inset-top))}
-.wrap,.tw{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom))}
-#gbox{bottom:calc(12px + env(safe-area-inset-bottom))}
-#bOpts{bottom:calc(16px + env(safe-area-inset-bottom))}
-#bTimer{top:env(safe-area-inset-top)}
 </style>
 </head>
 <body>
@@ -233,6 +227,14 @@ a{color:var(--acc)}
 
 <div id="toast" style="position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);z-index:50;padding:10px 16px;border-radius:10px;background:#fff;color:#05070d;font-weight:500;transition:.3s"></div>
 
+<style>
+.hud{top:calc(10px + env(safe-area-inset-top))}
+.wrap,.tw{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+#gbox{bottom:calc(12px + env(safe-area-inset-bottom))}
+#bOpts{bottom:calc(16px + env(safe-area-inset-bottom))}
+#bTimer{top:env(safe-area-inset-top)}
+
+</style>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
 <script>
 {
