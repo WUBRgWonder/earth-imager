@@ -295,6 +295,7 @@ function loop(now){
   if(sel!==null){selDot.position.set(pos[sel*3],pos[sel*3+1],pos[sel*3+2]);selDot.lookAt(camera.position);const s=Math.max(.6,rad*.35);selDot.scale.set(s,s,s);if((tInfo+=dt)>.5){tInfo=0;info()}}
   camUpdate(dt);renderer.render(scene,camera);requestAnimationFrame(loop);
 }
+{const sd=sunDir(Date.now());U.sun.value.copy(sd);th=Math.atan2(sd.x,sd.z)+.45}
 requestAnimationFrame(loop);
 loadSats();
 }
