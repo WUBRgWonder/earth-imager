@@ -239,13 +239,15 @@ const GRP=(new URLSearchParams(location.search).get('group')||'active').replace(
 async function getTLE(){
   let cache=null,stale=null;
   try{cache=await caches.open('space-tle');const r=await cache.match(GRP);if(r){const t=await r.text();if(Date.now()-(+r.headers.get('x-t')||0)<3*3600e3)return t;stale=t}}catch(e){}
+  if(GRP==='active'){try{const r=await fetch('https://raw.githubusercontent.com/WUBRgWonder/earth-imager/data/active.tle',{cache:'no-cache'});
+    if(r.ok){const t=await readText(r);if(okTLE(t)){try{if(cache)await cache.put(GRP,new Response(t,{headers:{'x-t':String(Date.now())}}))}catch(e){}return t}}}catch(e){}}
   try{const r=await fetch('https://celestrak.org/NORAD/elements/gp.php?FORMAT=tle&GROUP='+encodeURIComponent(GRP));
     if(r.ok){const t=await readText(r);if(okTLE(t)){try{if(cache)await cache.put(GRP,new Response(t,{headers:{'x-t':String(Date.now())}}))}catch(e){}return t}}}catch(e){}
   if(stale)return stale;
   throw new Error('no data');
 }
 async function loadSats(){
-  let txt;try{txt=await getTLE()}catch(e){prog(100,'CelesTrak allows one full download every 2 hours per network, and this network already used it. Your copy saves after the first load.');return}
+  let txt;try{txt=await getTLE()}catch(e){prog(100,'Satellite data is unavailable right now. Try again in a few minutes.');return}
   const L=txt.split(/\r?\n/);const out=[];
   for(let i=0;i+2<L.length;i+=3){
     const n=L[i].trim(),a=L[i+1],b=L[i+2];if(!a||a[0]!=='1')continue;
