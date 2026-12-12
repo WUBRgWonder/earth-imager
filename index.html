@@ -123,16 +123,23 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 .pane a{color:var(--acc)}
 #tog{display:none}
 @media(max-width:720px){
-  #panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:52vh}
-  #panel.closed{transform:translateY(calc(100% - 46px))}
-  #tog{display:block;position:absolute;right:6px;top:4px;z-index:2;min-height:38px;background:none;border:0;color:var(--dim)}
-  #tabs{padding-right:64px}
-  header{left:8px;top:8px;padding:8px 12px}
-  header h1{font-size:18px}
+  #panel{top:auto;left:0;right:0;bottom:0;width:auto;height:64vh;border-radius:20px 20px 0 0;border-width:1px 0 0;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+  #panel.closed{transform:translateY(calc(100% - 70px - env(safe-area-inset-bottom)))}
+  #tog{display:block;height:22px;width:100%;flex:none;background:none;border:0;padding:0;touch-action:none}
+  #tog::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:8px auto 0}
+  #tabs{border-bottom:0}
+  #tabs button{min-height:44px;font-size:15px}
+  #panel:not(.closed) #tabs{border-bottom:1px solid var(--line)}
+  #panel:not(.closed) #tabs button[aria-selected=true]{color:var(--ink)}
+  #panel.closed #tabs button[aria-selected=true]{border-color:transparent;color:var(--dim)}
+  header{left:8px;padding:6px 6px 6px 12px;gap:6px;border-radius:12px}
+  header h1{font-size:16px}
+  #src{display:none}
+  .hb{min-height:36px;padding:0 10px;font-size:13px}
 }
 </style>
 <aside id="panel">
-  <button id="tog" aria-label="Toggle panel">Hide</button>
+  <button id="tog" aria-label="Expand or collapse controls"></button>
   <div id="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-p="layers">Layers</button>
     <button role="tab" aria-selected="false" data-p="tour">Tour</button>
@@ -237,7 +244,9 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 #card p{margin:6px 0 0;font-size:14px;color:#c9d3e8}
 .maplibregl-ctrl-attrib{background:rgba(0,0,0,.5)!important;color:#aab!important;font-size:10px}
 .maplibregl-ctrl-attrib a{color:#cde!important}
-@media(max-width:720px){#hud{display:none}#card{top:70px;left:8px;right:8px;max-width:none}.maplibregl-ctrl-bottom-right{bottom:calc(52vh + 8px)}}
+@media(max-width:720px){#hud{display:none}#card{top:calc(62px + env(safe-area-inset-top));left:8px;right:8px;max-width:none;padding:10px 14px;pointer-events:auto}#card h3{font-size:17px}#card p{font-size:13px;margin-top:3px}
+  .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group,.maplibregl-ctrl-scale{display:none}
+  .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:calc(74px + env(safe-area-inset-bottom))}}
 </style>
 <div id="hud">—</div>
 
@@ -276,7 +285,7 @@ header{top:calc(12px + env(safe-area-inset-top))}
 #panel{top:calc(12px + env(safe-area-inset-top));bottom:calc(12px + env(safe-area-inset-bottom))}
 #live{padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
 #cineX{top:calc(12px + env(safe-area-inset-top))}
-@media(max-width:720px){#panel{top:auto;bottom:calc(8px + env(safe-area-inset-bottom))}header{top:calc(8px + env(safe-area-inset-top))}}
+@media(max-width:720px){#panel{top:auto;bottom:0;padding-bottom:env(safe-area-inset-bottom)}header{top:calc(8px + env(safe-area-inset-top))}}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
@@ -418,7 +427,7 @@ $('spin').onclick=e=>{spin=!spin;e.target.classList.toggle('on',spin);busy=false
 let globe=true;
 $('globe').onclick=e=>{globe=!globe;e.target.classList.toggle('on',globe);e.target.textContent=globe?'Globe':'Flat';map.setProjection({type:globe?'globe':'mercator'})};
 $('home').onclick=()=>{map.flyTo({center:[-30,20],zoom:1.6,pitch:0,bearing:0,duration:2500})};
-const goTo=()=>{const m=$('goto').value.match(/(-?\d+(\.\d+)?)[ ,]+(-?\d+(\.\d+)?)/);if(m){spin=false;$('spin').classList.remove('on');map.flyTo({center:[+m[3],+m[1]],zoom:12,duration:4000,essential:true})}};
+const goTo=()=>{peek();const m=$('goto').value.match(/(-?\d+(\.\d+)?)[ ,]+(-?\d+(\.\d+)?)/);if(m){spin=false;$('spin').classList.remove('on');map.flyTo({center:[+m[3],+m[1]],zoom:12,duration:4000,essential:true})}};
 $('go').onclick=goTo;$('goto').addEventListener('keydown',e=>e.key==='Enter'&&goTo());
 
 map.on('mousemove',e=>{const z=map.getZoom();$('hud').textContent=`${e.lngLat.lat.toFixed(4)}°, ${e.lngLat.lng.toFixed(4)}°  ·  zoom ${z.toFixed(1)}`});
@@ -428,8 +437,18 @@ const panes={};for(const b of $('tabs').children)panes[b.dataset.p]=$('p-'+b.dat
 $('tabs').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;
   for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.p===p);
   for(const k in panes)panes[k].hidden=k!==p;
-  $('panel').classList.remove('closed');$('tog').textContent='Hide';});
-$('tog').onclick=()=>{const c=$('panel').classList.toggle('closed');$('tog').textContent=c?'Show':'Hide'};
+  if(mob()){const was=b0===p&&!$('panel').classList.contains('closed');sheet(!was)}b0=p;});
+let b0='layers';
+const mob=()=>innerWidth<=720;
+function sheet(open){$('panel').classList.toggle('closed',!open)}
+function peek(){if(mob())sheet(false)}
+if(mob())sheet(false);
+{let y0=null,moved=false;const t=$('tog');
+  t.addEventListener('pointerdown',e=>{y0=e.clientY;moved=false;t.setPointerCapture(e.pointerId)});
+  t.addEventListener('pointermove',e=>{if(y0===null)return;const dy=e.clientY-y0;if(Math.abs(dy)>30&&!moved){moved=true;sheet(dy<0)}});
+  t.addEventListener('pointerup',()=>{if(!moved)sheet($('panel').classList.contains('closed'));y0=null});}
+map.on('dragstart',peek);map.on('click',peek);
+$('card').addEventListener('click',()=>$('card').classList.remove('show'));
 
 /* tour */
 const thumb=(lat,lon,z)=>{z=Math.max(3,Math.min(16,Math.round(z)-1));const n=2**z,r=lat*Math.PI/180;
@@ -445,7 +464,7 @@ $('cats').addEventListener('click',e=>{if(e.target.dataset.c){cat=e.target.datas
 $('spots').addEventListener('click',e=>{const b=e.target.closest('.spot');if(b)fly(+b.dataset.i)});
 let cardT;
 function fly(i){
-  cur=i;const s=SPOTS[i];spin=false;$('spin').classList.remove('on');
+  peek();cur=i;const s=SPOTS[i];spin=false;$('spin').classList.remove('on');
   if(BASES.find(b=>b.id===base).max<12){setBase('esri');document.querySelector('#bases input[value=esri]').checked=true}
   map.flyTo({center:[s[3],s[2]],zoom:s[4],pitch:s[4]>12?50:30,bearing:(i*37)%60-30,duration:6000,curve:1.6,essential:true});
   $('cCat').textContent=s[1];$('cT').textContent=s[0];$('cD').textContent=s[5]+`  (${s[2].toFixed(3)}°, ${s[3].toFixed(3)}°)`;
@@ -512,7 +531,7 @@ function setCmp(on){
 }
 $('cmpBtn').onclick=()=>{setCmp(!cmp);if(cmp&&map.getZoom()<9)flyChg(0)};
 $('wbA').onchange=setWB;$('wbB').onchange=setWB;
-function flyChg(i){const c=CHG[i];if(!cmp)setCmp(true);setTimeout(()=>map.flyTo({center:[c[3],c[2]],zoom:c[4],pitch:0,bearing:0,duration:5000,essential:true}),120);showCard('Then and now',c[0],c[1]);
+function flyChg(i){peek();const c=CHG[i];if(!cmp)setCmp(true);setTimeout(()=>map.flyTo({center:[c[3],c[2]],zoom:c[4],pitch:0,bearing:0,duration:5000,essential:true}),120);showCard('Then and now',c[0],c[1]);
   for(const b of $('chg').children)b.classList.toggle('on',+b.dataset.i===i)}
 $('chg').addEventListener('click',e=>{const b=e.target.closest('.li');if(b)flyChg(+b.dataset.i)});
 {
@@ -545,7 +564,7 @@ function satTrack(){
   map.getSource('track').setData({type:'Feature',properties:{c:s.c},geometry:{type:'MultiLineString',coordinates:segs.filter(g=>g.length>1)}});
 }
 function selectSat(i,quiet){selSat=i;for(const s of satRecs)s.el.classList.toggle('sel',s.i===i);for(const b of $('satList').children)b.classList.toggle('on',+b.dataset.i===i);satTrack();
-  const s=satRecs.find(r=>r.i===i);if(!quiet&&s&&s.p){stopSpin();map.flyTo({center:[s.p.lon,s.p.lat],zoom:Math.min(map.getZoom(),3.2),duration:2500})}}
+  const s=satRecs.find(r=>r.i===i);if(!quiet&&s&&s.p){peek();stopSpin();map.flyTo({center:[s.p.lon,s.p.lat],zoom:Math.min(map.getZoom(),3.2),duration:2500})}}
 function satTick(){
   const t=new Date();
   for(const s of satRecs){const p=pos(s.rec,t);s.p=p;if(!p)continue;s.mk.setLngLat([p.lon,p.lat]);
@@ -599,7 +618,7 @@ $('evCats').addEventListener('click',e=>{const c=e.target.dataset.c;if(!c)return
 $('evList').addEventListener('click',e=>{const b=e.target.closest('.li');if(b)openEv(+b.dataset.i)});
 function openEv(i){
   const e=EV[i];if(!e)return;const k=EVC[e.c]||EVC.manmade;
-  stopSpin();if(cmp)setCmp(false);
+  peek();stopSpin();if(cmp)setCmp(false);
   const day=e.d.slice(0,10);if(day<=ymd(new Date()))setDate(day);pickBase('viirs');
   map.flyTo({center:e.p,zoom:k[2]-1,pitch:0,duration:5000,essential:true});
   showCard(k[0]+' · '+day,e.t,(e.m?e.m+'. ':'')+`Showing NOAA-20 imagery from ${day}. Zoom in, or step the date to watch it change.`,15000);

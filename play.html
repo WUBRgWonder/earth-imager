@@ -125,21 +125,25 @@ a{color:var(--acc)}
 #pass{position:absolute;inset:0;z-index:8;background:radial-gradient(circle at 50% 40%,#12305a,#05070d 70%);display:none;place-items:center;text-align:center;padding:20px}
 #pass.on{display:grid}
 #pass h3{font-size:clamp(30px,6vw,52px);margin:0 0 6px;line-height:1.05}
-@media(max-width:720px){#reveal{bottom:auto;top:58px;max-height:calc(58vh - 70px);overflow-y:auto;padding:12px}#reveal h3{font-size:22px}#gbox{height:40vh}#gbox.big{height:66vh}}
+.pill[hidden]{display:none}
+#hint:disabled{opacity:.45}
+@media(max-width:720px){#reveal{bottom:auto;top:calc(56px + env(safe-area-inset-top));max-height:calc(56vh - 70px);overflow-y:auto;padding:12px}#reveal h3{font-size:22px}#reveal p{font-size:14px}
+  #gbox{left:8px;right:8px;width:auto;height:62vh}#gbox.mini{height:60px}#gbox.mini #gmap{visibility:hidden;flex:0 0 0}#gbox.rv{height:38vh}
+  .hud{gap:6px}.pill{padding:7px 10px;font-size:13px}}
 </style>
 <section class="scr" id="woe">
   <div id="vmap"></div>
   <div class="hud">
-    <button class="pill" id="wQuit">✕ Quit</button>
+    <button class="pill" id="wQuit" aria-label="Quit">✕</button>
     <span class="pill" id="wRound"></span>
     <span class="pill" id="wScore"></span>
     <span class="sp"></span>
-    <button class="pill" id="hZoom">Hint: zoom out (−20%)</button>
-    <button class="pill" id="hCont">Hint: region (−20%)</button>
+    <span class="pill" id="wReg" hidden></span>
+    <button class="pill" id="hint">Hint</button>
   </div>
   <div id="gbox">
     <div id="gmap"></div>
-    <div class="gbar"><span class="who" id="wWho">Tap the map to place your pin</span><button class="btn" id="gBig" aria-label="Resize map">⤢</button><button class="btn pri" id="gGo" disabled>Guess</button></div>
+    <div class="gbar"><span class="who" id="wWho">Tap the map to place your pin</span><button class="btn" id="gBig">Expand</button><button class="btn pri" id="gGo" disabled>Guess</button></div>
   </div>
   <div id="reveal"><small id="rC"></small><h3 id="rT"></h3><p id="rD"></p><div class="res" id="rRes"></div><button class="btn acc" id="rNext">Next round</button></div>
   <div id="pass"><div><p class="muted">No peeking</p><h3 id="passT"></h3><p class="muted" id="passS"></p><button class="btn pri" id="passGo" style="margin-top:14px">I'm ready</button></div></div>
@@ -361,8 +365,7 @@ function woeStart(daily){
 let ansMk=null,extra=[];
 function woeRound(){
   const p=W.rounds[W.round];W.turn=0;W.guess=[];W.lock=false;W.pen=1;W.hz=0;W.hc=0;
-  $('reveal').classList.remove('on');$('gbox').style.display='';
-  $('hZoom').disabled=false;$('hCont').disabled=false;$('hCont').textContent='Hint: region (−20%)';
+  $('reveal').classList.remove('on');$('gbox').classList.remove('rv');hintReset();
   for(const m of extra)m.remove();extra=[];if(ansMk){ansMk.remove();ansMk=null}
   if(gmap.getSource('ln'))gmap.getSource('ln').setData({type:'FeatureCollection',features:[]});
   vmap.setMinZoom(Math.max(2,p[3]-2.5));vmap.jumpTo({center:[p[2],p[1]],zoom:p[3]});
@@ -371,21 +374,26 @@ function woeRound(){
   woeTurn();
 }
 function woeTurn(){
-  if(gmk)gmk.remove();W.pin=null;$('gGo').disabled=true;
+  if(gmk)gmk.remove();W.pin=null;$('gGo').disabled=true;gMini(true);
   const n=W.names[W.turn];
   $('wWho').innerHTML=W.names.length>1?`<span style="color:${PC[W.turn]}">${esc(n)}</span>, place your pin`:'Tap the map to place your pin';
   $('wScore').innerHTML=W.names.map((nm,i)=>`<span style="color:${PC[i]}">${esc(nm)}</span> <b>${fmtK(W.score[i])}</b>`).join(' · ');
   if(W.names.length>1){$('passT').textContent=`${n}'s turn`;$('passS').textContent=W.turn?`Hand the phone to ${n}. ${W.names[0]}'s pin is hidden.`:`Round ${W.round+1} of 5`;$('pass').classList.add('on')}
 }
 $('passGo').onclick=()=>{$('pass').classList.remove('on');const p=W.rounds[W.round];vmap.jumpTo({center:[p[2],p[1]],zoom:p[3]})};
-$('hZoom').onclick=()=>{if(W.hz)return;W.hz=1;W.pen-=.2;const p=W.rounds[W.round];vmap.setMinZoom(Math.max(1.5,p[3]-6));vmap.easeTo({zoom:p[3]-4,duration:1500});$('hZoom').disabled=true};
-$('hCont').onclick=()=>{if(W.hc)return;W.hc=1;W.pen-=.2;$('hCont').textContent='Region: '+W.rounds[W.round][4];$('hCont').disabled=true};
-$('gBig').onclick=()=>{$('gbox').classList.toggle('big');setTimeout(()=>gmap.resize(),300)};
+const mob=()=>innerWidth<=720;
+function hintReset(){W.hz=0;W.hc=0;W.pen=1;$('hint').disabled=false;$('hint').textContent='Hint';$('wReg').hidden=true}
+$('hint').onclick=()=>{const p=W.rounds[W.round];
+  if(!W.hc){W.hc=1;W.pen-=.2;$('wReg').textContent=p[4];$('wReg').hidden=false;$('hint').textContent='Hint 2';toast('Region revealed. 20% off this round.');return}
+  if(!W.hz){W.hz=1;W.pen-=.2;vmap.setMinZoom(Math.max(1.5,p[3]-6));vmap.easeTo({zoom:p[3]-4,duration:1500});$('hint').disabled=true;$('hint').textContent='No hints left'}};
+function gSize(){const g=$('gbox');if(mob()){$('gBig').textContent=g.classList.contains('mini')?'Open map':'Hide map'}else $('gBig').textContent=g.classList.contains('big')?'Shrink':'Expand';setTimeout(()=>gmap.resize(),320)}
+function gMini(on){$('gbox').classList.toggle('mini',on&&mob());gSize()}
+$('gBig').onclick=()=>{const g=$('gbox');if(mob())g.classList.toggle('mini');else g.classList.toggle('big');gSize()};
 $('gGo').onclick=()=>{
   if(!W.pin)return;const p=W.rounds[W.round];
   const km=hav(W.pin.lat,W.pin.lng,p[1],p[2]),pts=Math.round(5000*Math.exp(-km/1492.7)*W.pen);
   W.guess.push({lat:W.pin.lat,lng:W.pin.lng,km,pts});
-  if(W.turn<W.names.length-1){W.turn++;W.hz=0;W.hc=0;W.pen=1;$('hZoom').disabled=false;$('hCont').disabled=false;$('hCont').textContent='Hint: region (−20%)';vmap.setMinZoom(Math.max(2,p[3]-2.5));woeTurn();return}
+  if(W.turn<W.names.length-1){W.turn++;hintReset();vmap.setMinZoom(Math.max(2,p[3]-2.5));woeTurn();return}
   woeReveal();
 };
 function woeReveal(){
@@ -396,7 +404,7 @@ function woeReveal(){
   W.guess.forEach((g,i)=>{W.score[i]+=g.pts;const d=document.createElement('div');d.style.cssText=`width:16px;height:16px;border-radius:50%;background:${PC[i]};border:3px solid #fff`;extra.push(new maplibregl.Marker({element:d}).setLngLat([g.lng,g.lat]).addTo(gmap));b.extend([g.lng,g.lat]);
     feats.push({type:'Feature',properties:{c:PC[i]},geometry:{type:'LineString',coordinates:[[g.lng,g.lat],[p[2],p[1]]]}})});
   gmap.getSource('ln').setData({type:'FeatureCollection',features:feats});
-  if(innerWidth>720)$('gbox').classList.add('big');setTimeout(()=>{gmap.resize();gmap.fitBounds(b,{padding:60,maxZoom:6,duration:1200})},300);
+  if(mob()){$('gbox').classList.remove('mini');$('gbox').classList.add('rv');$('gBig').textContent='Hide map'}else $('gbox').classList.add('big');setTimeout(()=>{gmap.resize();gmap.fitBounds(b,{padding:60,maxZoom:6,duration:1200})},300);
   W.hist.push({p,g:W.guess.slice()});
   $('rC').textContent=p[4];$('rT').textContent=p[0];$('rD').textContent=p[5];
   $('rRes').innerHTML=W.guess.map((g,i)=>`<div style="--c:${PC[i]}"><span>${esc(W.names[i])} · ${g.km<1?'<1':fmtK(g.km)} km</span><b>+${fmtK(g.pts)}</b></div><div class="bar" style="--c:${PC[i]};padding:0;background:rgba(255,255,255,.1)"><i style="width:${g.pts/50}%"></i></div>`).join('');
@@ -405,7 +413,7 @@ function woeReveal(){
   $('wScore').innerHTML=W.names.map((nm,i)=>`<span style="color:${PC[i]}">${esc(nm)}</span> <b>${fmtK(W.score[i])}</b>`).join(' · ');
   vmap.setMinZoom(1);vmap.easeTo({zoom:p[3]-1,duration:1200});
 }
-$('rNext').onclick=()=>{$('gbox').classList.remove('big');if(W.round<4){W.round++;setTimeout(()=>{gmap.resize();woeRound()},280)}else woeEnd()};
+$('rNext').onclick=()=>{$('gbox').classList.remove('big','rv');if(W.round<4){W.round++;setTimeout(()=>{gmap.resize();woeRound()},280)}else woeEnd()};
 $('wQuit').onclick=()=>{$('pass').classList.remove('on');show('home');stats()};
 const sq=pts=>pts>=4500?'🟩':pts>=2500?'🟨':pts>=800?'🟧':'🟥';
 function woeEnd(){
