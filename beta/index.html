@@ -38,7 +38,7 @@ body header .hb,body .chips button,body #cats button,body .btn,body #progress{mi
 header a.hb{display:grid;place-items:center;text-decoration:none;color:#5fd4ff}
 body #discover{color:#5fd4ff}body #card:not(.show){pointer-events:none;visibility:hidden}body #card.show{pointer-events:auto}
 #actions{margin-top:8px}#progress{padding-top:12px;cursor:pointer;color:#5fd4ff}
-@media(max-width:720px){body header{max-width:calc(100vw - 16px);padding:4px 6px;gap:4px}body header .hb{font-size:12px;padding:0 7px}body header h1{font-size:14px}body #tog{height:44px;margin-bottom:-22px}body #tabs{position:relative}body #tog:before{margin:-14px auto 0}}
+@media(max-width:720px){body header{justify-content:space-between;width:calc(100vw - 16px);padding:4px 6px;gap:4px}body header .hb{font-size:12px;padding:0 7px}body header h1{font-size:14px}body #tog{height:44px;margin-bottom:-22px}body #tabs{position:relative}body #tog:before{margin:-14px auto 0}}
 @media(max-width:360px){body header h1 span{display:none}}
 </style></head>
 <body>
@@ -453,11 +453,16 @@ const step=n=>{const d=new Date(date+'T12:00');d.setDate(d.getDate()+n);if(d<=ne
 $('dPrev').onclick=()=>step(-1);$('dNext').onclick=()=>step(1);
 
 /* spin */
-let spin=true,busy=false;
+let spin=!matchMedia('(prefers-reduced-motion: reduce)').matches,busy=false,spinFrame=0;
+$('spin').classList.toggle('on',spin);
 function spinStep(){
-  if(document.hidden||!spin||busy||map.getZoom()>4.5)return;
+  // Finish the current MapLibre event before scheduling another camera move.
+  cancelAnimationFrame(spinFrame);
+  spinFrame=requestAnimationFrame(()=>{
+  if(document.hidden||!spin||busy||map.isMoving()||map.getZoom()>4.5)return;
   const c=map.getCenter();c.lng-=6;
-  map.easeTo({center:c,duration:1000,easing:n=>n});
+  map.easeTo({center:c,duration:1000,easing:n=>n,essential:true});
+  });
 }
 let resumeTimer;
 function touchStart(){
@@ -492,7 +497,7 @@ $('tabs').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;
   {const was=b0===p&&!$('panel').classList.contains('closed');sheet(!was)}b0=p;});
 let b0='layers';
 const mob=()=>innerWidth<=720;
-function sheet(open){$('panel').classList.toggle('closed',!open);mpad()}
+function sheet(open){if($('panel').classList.contains('closed')!==open)return;$('panel').classList.toggle('closed',!open);mpad()}
 function mpad(){try{map.setPadding({right:!mob()&&!$('panel').classList.contains('closed')?372:0,bottom:mob()?130:0,top:0,left:0})}catch(e){}}
 addEventListener('resize',mpad);map.once('load',mpad);
 function peek(){if(mob())sheet(false)}
@@ -518,10 +523,11 @@ $('cats').addEventListener('click',e=>{if(e.target.dataset.c){cat=e.target.datas
 $('spots').addEventListener('click',e=>{const b=e.target.closest('.spot');if(b)fly(+b.dataset.i)});
 let cardT;
 function fly(i){
+  stopSpin();
   if(follow)$('follow').click();
   if(cmp)setCmp(false);
   logVisit(i);
-  peek();cur=i;const s=SPOTS[i];spin=false;$('spin').classList.remove('on');
+  peek();cur=i;const s=SPOTS[i];
   if(BASES.find(b=>b.id===base).max<12){setBase('esri');document.querySelector('#bases input[value=esri]').checked=true}
   map.flyTo({center:[s[3],s[2]],zoom:s[4],pitch:s[4]>12?50:30,bearing:(i*37)%60-30,duration:3200,curve:1.6,essential:false});
   $('cCat').textContent=s[1];$('cT').textContent=s[0];$('cD').textContent=s[5]+(mob()?'':`  (${s[2].toFixed(3)}°, ${s[3].toFixed(3)}°)`);
@@ -877,10 +883,11 @@ function logVisit(i){
   $('actions').hidden=false;
   const label=()=>$('save').textContent=saved.has(key)?'Unsave':'Save';label();
   $('save').onclick=()=>{if(saved.has(key))saved.delete(key);else saved.add(key);st('ei-saved',JSON.stringify([...saved]));label();progress()};
-  requestAnimationFrame(()=>map.once('moveend',()=>{
+  const arrived=()=>{
     const c=map.getCenter();
     if(cur===i&&Math.abs(c.lat-SPOTS[i][2])<.05&&Math.abs((c.lng-SPOTS[i][3])%360)<.05){seen.add(key);st('ei-visited',JSON.stringify([...seen]));progress()}
-  }));
+  };
+  requestAnimationFrame(()=>{if(map.isMoving())map.once('moveend',arrived);else arrived()});
 }
 progress();
 $('actions').onclick=e=>e.stopPropagation();
