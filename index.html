@@ -511,7 +511,7 @@ function setWB(){
   if(map.getSource('wbA'))map.getSource('wbA').setTiles(wbTiles(a));
   else{map.addSource('wbA',{type:'raster',tiles:wbTiles(a),tileSize:256,maxzoom:19,attribution:'Esri World Imagery Wayback'});map.addLayer({id:'wbA',type:'raster',source:'wbA'},'labels')}
   map.setLayoutProperty('wbA','visibility',cmp?'visible':'none');
-  if(map2)map2.getSource('b').setTiles(wbTiles(b));
+  if(map2&&map2.getSource('b'))map2.getSource('b').setTiles(wbTiles(b));
   $('tagL').textContent='Before · '+WB[a].d;$('tagR').textContent='After · '+WB[b].d;
 }
 const sync=()=>map2&&cmp&&map2.jumpTo({center:map.getCenter(),zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch()});
