@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Earth Imager</title>
-<meta name="claude:search" content="Interactive 3D globe app showing real satellite imagery with a guided tour of striking places on Earth. Like a space-dark Google Earth.">
+<meta name="claude:search" content="Interactive 3D globe app showing real satellite imagery, a guided tour of striking places, a before and after time machine, live satellite tracking and current natural events. Like a space-dark Google Earth.">
 <meta name="description" content="Interactive 3D globe of real satellite imagery: Esri high-res, NASA Blue Marble, daily VIIRS and MODIS, Black Marble night lights, sea surface temperature, plus a guided tour of Earth's most striking places.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
@@ -17,11 +17,31 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#map{position:fixed;inset:0}
+#map,#map2{position:fixed;inset:0}
+#map2{z-index:1;pointer-events:none;clip-path:inset(0 0 0 50%)}
+#map2[hidden]{display:none}
 </style>
 </head>
 <body>
 <div id="map"></div>
+<div id="map2" hidden></div>
+
+<style>
+#split{position:fixed;top:0;bottom:0;left:50%;z-index:3;width:44px;margin-left:-22px;cursor:ew-resize;touch-action:none;display:flex;justify-content:center}
+#split[hidden]{display:none}
+#split::before{content:"";width:3px;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.6)}
+#split b{position:absolute;top:50%;width:40px;height:40px;margin-top:-20px;border-radius:50%;background:#fff;color:#05070d;display:grid;place-items:center;font-size:18px;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+.tag{position:fixed;bottom:44px;z-index:3;padding:5px 10px;border-radius:8px;background:rgba(0,0,0,.7);font-size:13px;font-weight:500;pointer-events:none}
+.tag[hidden]{display:none}
+#tagL{left:12px}#tagR{right:384px}
+@media(max-width:720px){.tag{bottom:auto;top:64px}#tagR{right:8px}#tagL{left:8px}}
+.sat{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;font-weight:500;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap}
+.sat i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px rgba(0,0,0,.6),0 0 12px var(--c)}
+.sat.sel i{width:14px;height:14px;box-shadow:0 0 0 3px #fff,0 0 18px var(--c)}
+</style>
+<div id="split" hidden role="slider" aria-label="Compare divider" tabindex="0"><b>⇆</b></div>
+<div class="tag" id="tagL" hidden></div>
+<div class="tag" id="tagR" hidden></div>
 
 <style>
 header{position:fixed;top:12px;left:12px;z-index:5;display:flex;gap:10px;align-items:center;padding:10px 14px;background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:14px}
@@ -35,8 +55,8 @@ header h1 span{color:var(--acc)}
 
 <style>
 #panel{position:fixed;top:12px;right:12px;bottom:12px;width:360px;z-index:5;display:flex;flex-direction:column;background:var(--panel);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:transform .3s}
-#tabs{display:flex;border-bottom:1px solid var(--line)}
-#tabs button{flex:1;min-height:46px;background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);font-weight:500}
+#tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+#tabs button{flex:1 0 auto;padding:0 10px;min-height:46px;background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);font-weight:500}
 #tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
 .pane{flex:1;overflow-y:auto;padding:14px}
 .pane[hidden]{display:none}
@@ -54,7 +74,17 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 .btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06)}
 .btn.on{background:var(--acc);color:#04121c;border-color:var(--acc);font-weight:700}
 .btn:hover{border-color:var(--acc)}
-#cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
+.sel{flex:1;min-height:44px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:0 8px;font-size:16px}
+.sel option{background:#0a0e18}
+.li{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px;margin-bottom:6px;border:1px solid var(--line);border-radius:12px;background:none;min-height:48px}
+.li:hover,.li.on{border-color:var(--acc);background:rgba(95,212,255,.06)}
+.li i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.li b{display:block;font-weight:500;font-size:14px;line-height:1.25}
+.li small{display:block;color:var(--dim);font-size:12px}
+.li em{margin-left:auto;font-style:normal;font-size:12px;color:var(--dim);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#cats,.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
+.chips button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;font-size:13px}
+.chips button.on{background:var(--ink);color:var(--bg)}
 #cats button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;font-size:13px}
 #cats button.on{background:var(--ink);color:var(--bg)}
 #spots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -78,8 +108,11 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 <aside id="panel">
   <button id="tog" aria-label="Toggle panel">Hide</button>
   <div id="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-p="layers">Imagery</button>
-    <button role="tab" aria-selected="false" data-p="tour">Best of Earth</button>
+    <button role="tab" aria-selected="true" data-p="layers">Layers</button>
+    <button role="tab" aria-selected="false" data-p="tour">Tour</button>
+    <button role="tab" aria-selected="false" data-p="compare">Compare</button>
+    <button role="tab" aria-selected="false" data-p="sats">Satellites</button>
+    <button role="tab" aria-selected="false" data-p="events">Events</button>
     <button role="tab" aria-selected="false" data-p="about">About</button>
   </div>
 
@@ -117,12 +150,40 @@ input[type=range]{flex:1;accent-color:var(--acc)}
     <div id="spots"></div>
   </section>
 
+  <section class="pane" id="p-compare" hidden>
+    <h2>Time machine</h2>
+    <p>Compare any place across Esri's dated imagery archive. Drag the white divider on the map.</p>
+    <div class="row"><button class="btn" id="cmpBtn">Start compare</button><span id="wbN" style="font-size:13px;color:var(--dim)">Loading archive…</span></div>
+    <div class="row"><label for="wbA" style="width:52px">Before</label><select id="wbA" class="sel"></select></div>
+    <div class="row"><label for="wbB" style="width:52px">After</label><select id="wbB" class="sel"></select></div>
+    <h2>Places that changed</h2>
+    <div id="chg"></div>
+    <p style="font-size:13px;color:var(--dim)">Archive versions are full world mosaics. A spot only looks different if new imagery was captured there between the two dates.</p>
+  </section>
+
+  <section class="pane" id="p-sats" hidden>
+    <h2>Live satellites</h2>
+    <div class="row"><button class="btn on" id="satBtn">Show on globe</button><button class="btn" id="follow">Follow selected</button></div>
+    <div id="satInfo" style="font-size:13px;color:var(--dim);margin-bottom:8px">Loading orbits…</div>
+    <div id="satList"></div>
+    <p style="font-size:13px;color:var(--dim)">Positions computed live in your browser from CelesTrak orbital elements using the SGP4 model. Dashed line is the next 90 minutes of the selected satellite's path.</p>
+  </section>
+
+  <section class="pane" id="p-events" hidden>
+    <h2>Happening now</h2>
+    <div class="row"><button class="btn on" id="evBtn">Show on globe</button><span id="evN" style="font-size:13px;color:var(--dim)">Loading NASA events…</span></div>
+    <div id="evCats" class="chips"></div>
+    <div id="evList"></div>
+    <p style="font-size:13px;color:var(--dim)">From NASA EONET, open events in the last 30 days. Tapping one flies there and switches to that day's satellite view.</p>
+  </section>
+
   <section class="pane" id="p-about" hidden>
     <h2>All real imagery</h2>
     <p>Every pixel is a real satellite or aerial capture, streamed live as map tiles.</p>
     <p><b>Esri World Imagery</b>: mosaic of Maxar, Airbus and other satellite and aerial sources, down to roughly 30 cm per pixel in many cities.</p>
     <p><b>NASA GIBS</b>: Blue Marble Next Generation, daily VIIRS (NOAA-20) and MODIS (Aqua) true-color swaths, Black Marble night lights, and MUR sea surface temperature.</p>
     <p>Daily layers are near real time. Gaps and diagonal seams are real orbit swath edges; black areas are polar night.</p>
+    <p><b>Time machine</b>: Esri World Imagery Wayback, every archived version of the high-res layer since 2014. <b>Satellites</b>: CelesTrak orbital elements, positions computed live with SGP4. <b>Events</b>: NASA EONET natural event tracker.</p>
     <p>Tips: drag to rotate, scroll or pinch to zoom, right-drag or two-finger drag to tilt. Arrow keys step the tour.</p>
     <p><a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener">NASA GIBS</a> · <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener">Esri World Imagery</a></p>
   </section>
@@ -143,6 +204,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 <div id="card"><small id="cCat"></small><h3 id="cT"></h3><p id="cD"></p></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script>
 {
 const G='https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/';
@@ -272,7 +334,7 @@ $('go').onclick=goTo;$('goto').addEventListener('keydown',e=>e.key==='Enter'&&go
 map.on('mousemove',e=>{const z=map.getZoom();$('hud').textContent=`${e.lngLat.lat.toFixed(4)}°, ${e.lngLat.lng.toFixed(4)}°  ·  zoom ${z.toFixed(1)}`});
 
 /* tabs */
-const panes={layers:$('p-layers'),tour:$('p-tour'),about:$('p-about')};
+const panes={};for(const b of $('tabs').children)panes[b.dataset.p]=$('p-'+b.dataset.p);
 $('tabs').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;
   for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.p===p);
   for(const k in panes)panes[k].hidden=k!==p;
@@ -306,6 +368,153 @@ $('tourBtn').onclick=e=>{if(tourT){clearInterval(tourT);tourT=null;e.target.text
   else{next(1);tourT=setInterval(()=>next(1),14000);e.target.textContent='Stop tour';e.target.classList.add('on')}};
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')next(1);if(e.key==='ArrowLeft')next(-1)});
 drawCats();drawSpots();
+
+const ready=new Promise(r=>map.once('load',r));
+const stopSpin=()=>{spin=false;$('spin').classList.remove('on')};
+const pickBase=id=>{document.querySelector(`#bases input[value=${id}]`).checked=true;setBase(id)};
+function showCard(c,t,d,ms=12000){$('cCat').textContent=c;$('cT').textContent=t;$('cD').textContent=d;$('card').classList.add('show');clearTimeout(cardT);if(ms)cardT=setTimeout(()=>$('card').classList.remove('show'),ms)}
+
+/* ---------- Compare: Esri Wayback time machine ---------- */
+let WB=[],map2=null,cmp=false;
+const wbUrl=u=>u.replace('{level}','{z}').replace('{row}','{y}').replace('{col}','{x}');
+fetch('https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json').then(r=>r.json()).then(j=>{
+  WB=Object.values(j).map(v=>({d:((v.itemTitle||'').match(/\d{4}-\d{2}-\d{2}/)||[''])[0],u:wbUrl(v.itemURL)})).filter(v=>v.d).sort((a,b)=>a.d<b.d?-1:1);
+  const o=WB.map((w,i)=>`<option value="${i}">${w.d}</option>`).reverse().join('');
+  $('wbA').innerHTML=o;$('wbB').innerHTML=o;$('wbA').value=0;$('wbB').value=WB.length-1;
+  $('wbN').textContent=WB.length+' versions, '+WB[0].d.slice(0,4)+' to '+WB.at(-1).d.slice(0,4);
+}).catch(()=>{$('wbN').textContent='Archive unavailable right now';$('cmpBtn').disabled=true});
+const CHG=[
+ ['Lahaina, Maui','Town burned in the August 2023 wildfire.',20.8783,-156.6825,15],
+ ['Hunga Tonga volcano','Island largely destroyed by the January 2022 eruption.',-20.545,-175.393,13],
+ ['Paradise, California','Camp Fire, November 2018.',39.7596,-121.6219,14],
+ ['Grand Ethiopian Renaissance Dam','Reservoir filled 2020 to 2023 on the Blue Nile.',11.215,35.09,11],
+ ['Egypt New Administrative Capital','A new capital city raised from desert.',30.02,31.75,13],
+ ['Tesla Giga Texas','Farmland to megafactory, 2020 to 2022.',30.222,-97.617,15],
+ ['Hudson Yards, NYC','Rail yard to skyscraper district.',40.7538,-74.0019,16],
+ ['Allegiant Stadium, Las Vegas','Built 2017 to 2020; the Sphere is just north.',36.0909,-115.1833,16],
+ ['Columbia Glacier, Alaska','One of the fastest-retreating glaciers on Earth.',61.15,-147.08,11]
+];
+$('chg').innerHTML=CHG.map((c,i)=>`<button class="li" data-i="${i}" style="--c:var(--hot)"><i></i><span><b>${c[0]}</b><small>${c[1]}</small></span></button>`).join('');
+const wbTiles=i=>[WB[i].u];
+function setWB(){
+  if(!WB.length)return;
+  const a=+$('wbA').value,b=+$('wbB').value;
+  if(map.getSource('wbA'))map.getSource('wbA').setTiles(wbTiles(a));
+  else{map.addSource('wbA',{type:'raster',tiles:wbTiles(a),tileSize:256,maxzoom:19,attribution:'Esri World Imagery Wayback'});map.addLayer({id:'wbA',type:'raster',source:'wbA'},'labels')}
+  map.setLayoutProperty('wbA','visibility',cmp?'visible':'none');
+  if(map2)map2.getSource('b').setTiles(wbTiles(b));
+  $('tagL').textContent='Before · '+WB[a].d;$('tagR').textContent='After · '+WB[b].d;
+}
+const sync=()=>map2&&cmp&&map2.jumpTo({center:map.getCenter(),zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch()});
+map.on('move',sync);
+function setCmp(on){
+  if(on&&!WB.length)return;
+  cmp=on;stopSpin();
+  $('map2').hidden=!on;$('split').hidden=!on;$('tagL').hidden=!on;$('tagR').hidden=!on;
+  $('cmpBtn').textContent=on?'Stop compare':'Start compare';$('cmpBtn').classList.toggle('on',on);
+  if(on&&!map2){
+    map2=new maplibregl.Map({container:'map2',interactive:false,attributionControl:false,
+      style:{version:8,projection:{type:'globe'},sources:{b:{type:'raster',tiles:wbTiles(+$('wbB').value),tileSize:256,maxzoom:19}},layers:[{id:'b',type:'raster',source:'b'}]}});
+    map2.once('load',()=>{sync();setWB()});
+  }
+  if(on){sync();map2.resize()}
+  setWB();
+}
+$('cmpBtn').onclick=()=>{setCmp(!cmp);if(cmp&&map.getZoom()<9)flyChg(0)};
+$('wbA').onchange=setWB;$('wbB').onchange=setWB;
+function flyChg(i){const c=CHG[i];if(!cmp)setCmp(true);map.flyTo({center:[c[3],c[2]],zoom:c[4],pitch:0,bearing:0,duration:5000,essential:true});showCard('Then and now',c[0],c[1]);
+  for(const b of $('chg').children)b.classList.toggle('on',+b.dataset.i===i)}
+$('chg').addEventListener('click',e=>{const b=e.target.closest('.li');if(b)flyChg(+b.dataset.i)});
+{
+  const s=$('split');let drag=false;
+  const put=x=>{x=Math.max(.03,Math.min(.97,x));s.style.left=(x*100)+'%';$('map2').style.clipPath=`inset(0 0 0 ${x*100}%)`;s.dataset.x=x};
+  s.addEventListener('pointerdown',e=>{drag=true;s.setPointerCapture(e.pointerId)});
+  s.addEventListener('pointermove',e=>drag&&put(e.clientX/innerWidth));
+  s.addEventListener('pointerup',()=>drag=false);
+  s.addEventListener('keydown',e=>{const x=+(s.dataset.x||.5);if(e.key==='ArrowLeft'){put(x-.05);e.stopPropagation()}if(e.key==='ArrowRight'){put(x+.05);e.stopPropagation()}});
+}
+
+/* ---------- Live satellites ---------- */
+const SATS=[[25544,'ISS','#ffd34d','Space station, crew aboard'],[48274,'Tiangong','#ff8a65','Chinese space station'],[43013,'NOAA-20','#5fd4ff','Took the "Today from orbit" layer'],[54234,'NOAA-21','#8be6ff','VIIRS weather imager'],[27424,'Aqua','#4dd0a8','Took the "Daily MODIS" layer'],[25994,'Terra','#9be15d','NASA flagship, launched 1999'],[37849,'Suomi NPP','#b39ddb','VIIRS, launched 2011'],[49260,'Landsat 9','#ff6b9a','30 m land imaging'],[39084,'Landsat 8','#ff9ec0','30 m land imaging'],[40697,'Sentinel-2A','#ffb74d','10 m ESA imager'],[42063,'Sentinel-2B','#ffcc80','10 m ESA imager'],[20580,'Hubble','#e6e6e6','Space telescope']];
+let satRecs=[],selSat=0,follow=false,showSats=true,lastTrack=0;
+async function loadTLE(){
+  let c=null;try{c=JSON.parse(st('ei-tle')||'null')}catch(e){}
+  if(c&&Date.now()-c.t<6*3600e3)return c.d;
+  const d={};
+  await Promise.all(SATS.map(async s=>{try{const t=(await (await fetch('https://celestrak.org/NORAD/elements/gp.php?CATNR='+s[0]+'&FORMAT=tle')).text()).trim().split(/\r?\n/);if(t.length>=3)d[s[0]]=[t[1].trim(),t[2].trim()]}catch(e){}}));
+  if(Object.keys(d).length)st('ei-tle',JSON.stringify({t:Date.now(),d}));
+  return d;
+}
+const pos=(rec,t)=>{const p=satellite.propagate(rec,t);if(!p||!p.position)return null;const g=satellite.eciToGeodetic(p.position,satellite.gstime(t));const v=p.velocity;
+  return {lat:satellite.degreesLat(g.latitude),lon:satellite.degreesLong(g.longitude),alt:g.height,spd:Math.hypot(v.x,v.y,v.z)}};
+function satTrack(){
+  const s=satRecs[selSat];if(!s||!map.getSource('track'))return;
+  const segs=[[]];let prev=null;const now=Date.now();
+  for(let m=0;m<=90;m++){const p=pos(s.rec,new Date(now+m*60000));if(!p)continue;
+    if(prev!==null&&Math.abs(p.lon-prev)>180)segs.push([]);segs.at(-1).push([p.lon,p.lat]);prev=p.lon}
+  map.getSource('track').setData({type:'Feature',properties:{c:s.c},geometry:{type:'MultiLineString',coordinates:segs.filter(g=>g.length>1)}});
+}
+function selectSat(i,quiet){selSat=i;for(const s of satRecs)s.el.classList.toggle('sel',s.i===i);for(const b of $('satList').children)b.classList.toggle('on',+b.dataset.i===i);satTrack();
+  const s=satRecs.find(r=>r.i===i);if(!quiet&&s&&s.p){stopSpin();map.flyTo({center:[s.p.lon,s.p.lat],zoom:Math.min(map.getZoom(),3.2),duration:2500})}}
+function satTick(){
+  const t=new Date();
+  for(const s of satRecs){const p=pos(s.rec,t);s.p=p;if(!p)continue;s.mk.setLngLat([p.lon,p.lat]);
+    const e=document.getElementById('se'+s.i);if(e)e.textContent=Math.round(p.alt).toLocaleString()+' km · '+p.spd.toFixed(2)+' km/s'}
+  const s=satRecs.find(r=>r.i===selSat);
+  if(s&&s.p){$('satInfo').textContent=`${s.name}: ${s.p.lat.toFixed(2)}°, ${s.p.lon.toFixed(2)}° · ${Math.round(s.p.alt)} km up · ${(s.p.spd*3600).toLocaleString(undefined,{maximumFractionDigits:0})} km/h`;
+    if(follow&&!busy)map.easeTo({center:[s.p.lon,s.p.lat],duration:900,easing:n=>n})}
+  if(Date.now()-lastTrack>30000){lastTrack=Date.now();satTrack()}
+}
+Promise.all([loadTLE(),ready]).then(([d])=>{
+  map.addSource('track',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'track',type:'line',source:'track',paint:{'line-color':['get','c'],'line-width':2,'line-dasharray':[2,2],'line-opacity':.9}});
+  SATS.forEach((s,i)=>{const tle=d[s[0]];if(!tle)return;
+    const el=document.createElement('div');el.className='sat';el.style.setProperty('--c',s[2]);el.innerHTML=`<i></i><span>${s[1]}</span>`;
+    el.addEventListener('click',ev=>{ev.stopPropagation();selectSat(i)});
+    const mk=new maplibregl.Marker({element:el,anchor:'left',offset:[-5,0]}).setLngLat([0,0]).addTo(map);
+    satRecs.push({i,name:s[1],c:s[2],rec:satellite.twoline2satrec(tle[0],tle[1]),el,mk,p:null})});
+  $('satList').innerHTML=satRecs.map(r=>`<button class="li${r.i===0?' on':''}" data-i="${r.i}" style="--c:${r.c}"><i></i><span><b>${r.name}</b><small>${SATS[r.i][3]}</small></span><em id="se${r.i}"></em></button>`).join('');
+  if(!satRecs.length){$('satInfo').textContent='Orbit data unavailable right now';return}
+  satTick();selectSat(satRecs[0].i,true);
+  setInterval(satTick,1000);
+});
+$('satList').addEventListener('click',e=>{const b=e.target.closest('.li');if(b)selectSat(+b.dataset.i)});
+$('follow').onclick=e=>{follow=!follow;e.target.classList.toggle('on',follow);if(follow)stopSpin()};
+$('satBtn').onclick=e=>{showSats=!showSats;e.target.classList.toggle('on',showSats);for(const s of satRecs)s.el.style.display=showSats?'':'none';if(map.getLayer('track'))map.setLayoutProperty('track','visibility',showSats?'visible':'none')};
+
+/* ---------- Events: NASA EONET ---------- */
+const EVC={wildfires:['Wildfires','#ff5a36',9],severeStorms:['Storms','#5fd4ff',5],volcanoes:['Volcanoes','#ff2d78',9],seaLakeIce:['Sea and lake ice','#c7f0ff',6],floods:['Floods','#4d7cff',8],earthquakes:['Earthquakes','#ffd34d',8],drought:['Drought','#d9a441',6],dustHaze:['Dust and haze','#e0c38c',6],landslides:['Landslides','#c8a27a',10],manmade:['Human-made','#bdbdbd',9],snow:['Snow','#ffffff',7],tempExtremes:['Temperature','#ff9100',6],waterColor:['Water color','#26c6da',8]};
+let EV=[],evCat='all',showEv=true;
+const evPt=g=>g.type==='Point'?g.coordinates:(g.coordinates[0]&&g.coordinates[0][0])||null;
+Promise.all([fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30&limit=500').then(r=>r.json()),ready]).then(([j])=>{
+  EV=(j.events||[]).map(e=>{const gs=e.geometry||[];const g=gs.at(-1);const c=(e.categories[0]||{}).id||'manmade';const p=g&&evPt(g);
+    return p&&{id:e.id,t:e.title||'Event',c,p,d:g.date,m:g.magnitudeValue?g.magnitudeValue+' '+(g.magnitudeUnit||''):'',
+      tr:gs.filter(x=>x.type==='Point').map(x=>x.coordinates),src:(e.sources[0]||{}).url||''}}).filter(Boolean).sort((a,b)=>a.d<b.d?1:-1);
+  map.addSource('evtr',{type:'geojson',data:{type:'FeatureCollection',features:EV.filter(e=>e.tr.length>1).map(e=>({type:'Feature',properties:{col:(EVC[e.c]||EVC.manmade)[1]},geometry:{type:'LineString',coordinates:e.tr}}))}});
+  map.addLayer({id:'evtr',type:'line',source:'evtr',paint:{'line-color':['get','col'],'line-width':1.5,'line-opacity':.7}});
+  map.addSource('ev',{type:'geojson',data:{type:'FeatureCollection',features:EV.map((e,i)=>({type:'Feature',properties:{i,col:(EVC[e.c]||EVC.manmade)[1]},geometry:{type:'Point',coordinates:e.p}}))}});
+  map.addLayer({id:'ev',type:'circle',source:'ev',paint:{'circle-color':['get','col'],'circle-radius':['interpolate',['linear'],['zoom'],1,3.5,6,7,10,10],'circle-stroke-color':'#000','circle-stroke-width':1,'circle-opacity':.95}});
+  map.on('click','ev',e=>openEv(e.features[0].properties.i));
+  map.on('mouseenter','ev',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','ev',()=>map.getCanvas().style.cursor='');
+  const counts={};for(const e of EV)counts[e.c]=(counts[e.c]||0)+1;
+  $('evCats').innerHTML=`<button class="on" data-c="all">All ${EV.length}</button>`+Object.keys(counts).sort((a,b)=>counts[b]-counts[a]).map(c=>`<button data-c="${esc(c)}">${(EVC[c]||[c])[0]} ${counts[c]}</button>`).join('');
+  $('evN').textContent=EV.length+' open events';drawEv();
+}).catch(()=>$('evN').textContent='NASA event feed unavailable right now');
+function drawEv(){
+  const L=EV.map((e,i)=>[e,i]).filter(([e])=>evCat==='all'||e.c===evCat).slice(0,150);
+  $('evList').innerHTML=L.map(([e,i])=>{const k=EVC[e.c]||EVC.manmade;return `<button class="li" data-i="${i}" style="--c:${k[1]}"><i></i><span><b>${esc(e.t)}</b><small>${k[0]}${e.m?' · '+esc(e.m):''}</small></span><em>${esc(e.d.slice(5,10))}</em></button>`}).join('');
+  if(map.getLayer('ev'))map.setFilter('ev',evCat==='all'?null:['==',['get','col'],(EVC[evCat]||EVC.manmade)[1]]);
+}
+$('evCats').addEventListener('click',e=>{const c=e.target.dataset.c;if(!c)return;evCat=c;for(const b of $('evCats').children)b.classList.toggle('on',b.dataset.c===c);drawEv()});
+$('evList').addEventListener('click',e=>{const b=e.target.closest('.li');if(b)openEv(+b.dataset.i)});
+function openEv(i){
+  const e=EV[i];if(!e)return;const k=EVC[e.c]||EVC.manmade;
+  stopSpin();if(cmp)setCmp(false);
+  const day=e.d.slice(0,10);if(day<=ymd(new Date()))setDate(day);pickBase('viirs');
+  map.flyTo({center:e.p,zoom:k[2]-1,pitch:0,duration:5000,essential:true});
+  showCard(k[0]+' · '+day,e.t,(e.m?e.m+'. ':'')+`Showing NOAA-20 imagery from ${day}. Zoom in, or step the date to watch it change.`,15000);
+}
+$('evBtn').onclick=e=>{showEv=!showEv;e.target.classList.toggle('on',showEv);for(const id of ['ev','evtr'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',showEv?'visible':'none')};
 
 map.on('load',()=>{setBase(base);spinStep()});
 map.on('error',e=>console.warn(e&&e.error&&e.error.message));
