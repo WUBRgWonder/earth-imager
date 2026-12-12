@@ -2,10 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Earth Imager</title>
 <meta name="claude:search" content="Interactive 3D globe app showing real satellite imagery, a guided tour of striking places, a before and after time machine, live satellite tracking and current natural events. Like a space-dark Google Earth.">
 <meta name="description" content="Interactive 3D globe of real satellite imagery: Esri high-res, NASA Blue Marble, daily VIIRS and MODIS, Black Marble night lights, sea surface temperature, plus a guided tour of Earth's most striking places.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#05070d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Earth">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
@@ -20,6 +28,12 @@ button{cursor:pointer}
 #map,#map2{position:fixed;inset:0}
 #map2{z-index:1;pointer-events:none;clip-path:inset(0 0 0 50%)}
 #map2[hidden]{display:none}
+
+header{top:calc(12px + env(safe-area-inset-top))}
+#panel{top:calc(12px + env(safe-area-inset-top));bottom:calc(12px + env(safe-area-inset-bottom))}
+#live{padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+#cineX{top:calc(12px + env(safe-area-inset-top))}
+@media(max-width:720px){#panel{top:auto;bottom:calc(8px + env(safe-area-inset-bottom))}header{top:calc(8px + env(safe-area-inset-top))}}
 </style>
 </head>
 <body>
@@ -759,4 +773,5 @@ map.on('load',async()=>{setBase(base);if(!(await applyHash()))spinStep()});
 map.on('error',e=>console.warn(e&&e.error&&e.error.message));
 }
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>

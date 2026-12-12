@@ -2,9 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Earth Imager · Play</title>
 <meta name="description" content="Geography games on real satellite imagery: Where on Earth?, Landmark Blitz, and Tradle from Orbit.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#05070d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Earth">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
@@ -26,6 +34,12 @@ button{cursor:pointer}
 .btn:disabled{opacity:.4;cursor:default}
 .muted{color:var(--dim)}
 a{color:var(--acc)}
+
+.hud{top:calc(10px + env(safe-area-inset-top))}
+.wrap,.tw{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+#gbox{bottom:calc(12px + env(safe-area-inset-bottom))}
+#bOpts{bottom:calc(16px + env(safe-area-inset-bottom))}
+#bTimer{top:env(safe-area-inset-top)}
 </style>
 </head>
 <body>
@@ -572,5 +586,6 @@ stats();
 const m=location.hash.slice(1);if(m==='tradle')traStart(true);else if(m==='blitz')blStart(true);else if(m==='where')woeStart(true);
 }
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
