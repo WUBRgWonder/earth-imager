@@ -129,7 +129,8 @@ a{color:var(--acc)}
 #hint:disabled{opacity:.45}
 @media(max-width:720px){#reveal{bottom:auto;top:calc(56px + env(safe-area-inset-top));max-height:calc(56vh - 70px);overflow-y:auto;padding:12px}#reveal h3{font-size:22px}#reveal p{font-size:14px}
   #gbox{left:8px;right:8px;width:auto;height:62vh}#gbox.mini{height:60px}#gbox.mini #gmap{visibility:hidden;flex:0 0 0}#gbox.rv{height:38vh}
-  .hud{gap:6px}.pill{padding:7px 10px;font-size:13px}}
+  .hud{gap:6px}.pill{padding:7px 10px;font-size:13px}
+  #woe .maplibregl-ctrl-bottom-right,#bl .maplibregl-ctrl-bottom-right{bottom:calc(80px + env(safe-area-inset-bottom))}#bl .maplibregl-ctrl-bottom-right{bottom:calc(150px + env(safe-area-inset-bottom))}}
 </style>
 <section class="scr" id="woe">
   <div id="vmap"></div>
@@ -376,7 +377,7 @@ function woeRound(){
 function woeTurn(){
   if(gmk)gmk.remove();W.pin=null;$('gGo').disabled=true;gMini(true);
   const n=W.names[W.turn];
-  $('wWho').innerHTML=W.names.length>1?`<span style="color:${PC[W.turn]}">${esc(n)}</span>, place your pin`:'Tap the map to place your pin';
+  $('wWho').innerHTML=W.names.length>1?`<span style="color:${PC[W.turn]}">${esc(n)}</span>, your guess`:(mob()?'Open the map to guess':'Tap the map to place your pin');
   $('wScore').innerHTML=W.names.map((nm,i)=>`<span style="color:${PC[i]}">${esc(nm)}</span> <b>${fmtK(W.score[i])}</b>`).join(' · ');
   if(W.names.length>1){$('passT').textContent=`${n}'s turn`;$('passS').textContent=W.turn?`Hand the phone to ${n}. ${W.names[0]}'s pin is hidden.`:`Round ${W.round+1} of 5`;$('pass').classList.add('on')}
 }
