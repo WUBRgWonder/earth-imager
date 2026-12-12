@@ -454,6 +454,25 @@ $('gGo').onclick=()=>{
   if(W.turn<W.names.length-1){W.turn++;hintReset();vmap.setMinZoom(Math.max(2,p[3]-2.5));woeTurn();return}
   woeReveal();
 };
+// Resolve custom challenges only after the guess, never while playing.
+async function resolveFriendSpot(p,session){
+  const current=()=>W===session&&W.lock&&W.rounds[W.round]===p;
+  const coords=Math.abs(p[1]).toFixed(3)+'° '+(p[1]<0?'S':'N')+', '+Math.abs(p[2]).toFixed(3)+'° '+(p[2]<0?'W':'E');
+  const known=P.find(k=>hav(p[1],p[2],k[1],k[2])<1);
+  function apply(name,description,region=''){
+    p[0]=name;p[5]=description;p[4]=region;
+    if(current()){$('rT').textContent=name;$('rD').textContent=description;$('rC').textContent=region}
+  }
+  if(known){apply(known[0],known[5],known[4]);return}
+  apply('Location · '+coords,'Explore the exact coordinates on the globe. Looking up nearby places…');
+  const get=async url=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),6500);try{const res=await fetch(url,{signal:controller.signal});if(!res.ok)throw Error('Lookup unavailable');return await res.json()}finally{clearTimeout(timer)}};
+  try{
+    const geo=await get('https://en.wikipedia.org/w/api.php?'+new URLSearchParams({action:'query',generator:'geosearch',ggscoord:p[1]+'|'+p[2],ggsradius:'10000',ggslimit:'5',prop:'coordinates|extracts',exintro:'1',explaintext:'1',exsentences:'2',format:'json',origin:'*'}));
+    const pages=Object.values(geo.query?.pages||{}).filter(x=>x.coordinates?.[0]&&x.extract).map(x=>({...x,km:hav(p[1],p[2],x.coordinates[0].lat,x.coordinates[0].lon)})).sort((a,b)=>a.km-b.km);
+    if(pages.length){const a=pages[0];apply((a.km<0.15?'':'Near ')+a.title,a.extract.slice(0,650)+' (Wikipedia; '+(a.km<0.15?'within 150 m':a.km.toFixed(1)+' km away')+'.)');return}
+  }catch{}
+  apply('Location · '+coords,'No nearby landmark information was available. Explore the exact location on the globe.');
+}
 function woeReveal(){
   const p=W.rounds[W.round];W.lock=true;if(gmk)gmk.remove();
   const el=document.createElement('div');el.textContent='★';el.style.cssText='font-size:30px;color:#ffd34d;text-shadow:0 0 6px #000,0 0 12px #000;line-height:1';
@@ -461,13 +480,14 @@ function woeReveal(){
   const b=new maplibregl.LngLatBounds([p[2],p[1]],[p[2],p[1]]);const feats=[];
   W.guess.forEach((g,i)=>{W.score[i]+=g.pts;const d=document.createElement('div');d.style.cssText=`width:16px;height:16px;border-radius:50%;background:${PC[i]};border:3px solid #fff`;extra.push(new maplibregl.Marker({element:d}).setLngLat([g.lng,g.lat]).addTo(gmap));b.extend([g.lng,g.lat]);
     feats.push({type:'Feature',properties:{c:PC[i]},geometry:{type:'LineString',coordinates:[[g.lng,g.lat],[p[2],p[1]]]}})});
-  gmap.getSource('ln').setData({type:'FeatureCollection',features:feats});
+  if(gmap.getSource('ln'))gmap.getSource('ln').setData({type:'FeatureCollection',features:feats});
   if(mob()){$('gbox').classList.remove('mini');$('gbox').classList.add('rv');$('gBig').textContent='Hide map'}else $('gbox').classList.add('big');setTimeout(()=>{gmap.resize();gmap.fitBounds(b,{padding:60,maxZoom:6,duration:1200})},300);
   W.hist.push({p,g:W.guess.slice()});
   $('rC').textContent=p[4];$('rT').textContent=p[0];$('rD').textContent=p[5];
   $('rRes').innerHTML=W.guess.map((g,i)=>`<div style="--c:${PC[i]}"><span>${esc(W.names[i])} · ${g.km<1?'<1':fmtK(g.km)} km</span><b>+${fmtK(g.pts)}</b></div><div class="bar" style="--c:${PC[i]};padding:0;background:rgba(255,255,255,.1)"><i style="width:${g.pts/50}%"></i></div>`).join('');
   $('explore').href='./#v='+[p[1],p[2],p[3],0,0].join(',')+'&b=esri';$('rNext').textContent=W.round<W.n-1?'Next round':'See results';$('hintBar').innerHTML='';
   $('reveal').classList.add('on');
+  if(W.custom)resolveFriendSpot(p,W);
   $('wScore').innerHTML=W.names.map((nm,i)=>`<span style="color:${PC[i]}">${esc(nm)}</span> <b>${fmtK(W.score[i])}</b>`).join(' · ');
   vmap.setMinZoom(1);vmap.easeTo({zoom:p[3]-1,duration:1200});
 }
