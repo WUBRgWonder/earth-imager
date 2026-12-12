@@ -174,12 +174,12 @@ function sunText(){
 function build(){
   const P=POLE[pole];
   ol.proj.get(P.code).setExtent(EXT);
-  const view=new ol.View({projection:P.code,extent:EXT,constrainOnlyCenter:true,resolutions:[8192,4096,2048,1024,512,256,128,64],center:[0,0],zoom:1,smoothResolutionConstraint:true});
+  const view=new ol.View({projection:P.code,extent:EXT,constrainOnlyCenter:true,maxResolution:16384,minResolution:48,center:[0,0],resolution:8192});
   base=new ol.layer.Tile({source:src(P,'BlueMarble_ShadedRelief_Bathymetry','','500m','jpg'),preload:2});
   top=new ol.layer.Tile({preload:1});
   coastL=new ol.layer.Tile({source:src(P,'Coastlines','','250m','png'),opacity:.6,visible:coast});
   const feats=P.places.map((p,i)=>{const f=new ol.Feature({geometry:new ol.geom.Point(ol.proj.transform([p[2],Math.max(-89.999,Math.min(89.999,p[1]))],'EPSG:4326',P.code)),i});return f});
-  pinL=new ol.layer.Vector({source:new ol.source.Vector({features:feats}),visible:pins,style:f=>{const p=P.places[f.get('i')];return new ol.style.Style({image:new ol.style.Circle({radius:6,fill:new ol.style.Fill({color:'#ff6b4a'}),stroke:new ol.style.Stroke({color:'#fff',width:2})}),
+  pinL=new ol.layer.Vector({declutter:true,source:new ol.source.Vector({features:feats}),visible:pins,style:f=>{const p=P.places[f.get('i')];return new ol.style.Style({image:new ol.style.Circle({radius:6,fill:new ol.style.Fill({color:'#ff6b4a'}),stroke:new ol.style.Stroke({color:'#fff',width:2})}),
     text:new ol.style.Text({text:p[0],font:'500 13px "Space Grotesk",sans-serif',offsetY:-16,fill:new ol.style.Fill({color:'#fff'}),stroke:new ol.style.Stroke({color:'rgba(0,0,0,.8)',width:3})})})}});
   if(map)map.setTarget(null);
   $('map').innerHTML='';
