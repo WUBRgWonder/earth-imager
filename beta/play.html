@@ -190,7 +190,7 @@ a{color:var(--acc)}
 #tSug button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:17px}
 #tSug button:last-child{border-bottom:0}
 #tSug button.hl,#tSug button:hover{background:rgba(95,212,255,.12)}
-#tSug button span{font-size:22px;line-height:1}
+#tSug button .f{font-size:22px;line-height:1;min-width:28px}
 #tSug button mark{background:none;color:var(--acc);font-weight:700}
 #tSug .none{padding:14px;color:var(--dim)}
 @media(max-width:720px){#tm{aspect-ratio:4/3}.gr span{padding:9px 10px;font-size:14px}}
@@ -599,7 +599,7 @@ function suggest(){
   const sc=c=>{const n=norm(c.n);return al.includes(c.n)?0:n.startsWith(q)?1:n.split(' ').some(w=>w.startsWith(q))?2:n.includes(q)?3:9};
   sugL=CTR.filter(c=>!used.has(c)).map(c=>[c,sc(c)]).filter(x=>x[1]<9).sort((a,b)=>a[1]-b[1]||(a[0].n<b[0].n?-1:1)).slice(0,6).map(x=>x[0]);sugI=0;
   box.innerHTML=sugL.length?sugL.map((c,i)=>{const n=esc(c.n),k=norm(c.n).indexOf(q);const hl=k===0&&c.n.length>=q.length?`<mark>${esc(c.n.slice(0,q.length))}</mark>${esc(c.n.slice(q.length))}`:n;
-    return `<button type="button" role="option" data-i="${i}" class="${i===0?'hl':''}"><span>${flag(c.a2)}</span>${hl}</button>`}).join(''):'<div class="none">No country matches</div>';
+    return `<button type="button" role="option" data-i="${i}" class="${i===0?'hl':''}"><span class="f">${flag(c.a2)}</span><span class="n">${hl}</span></button>`}).join(''):'<div class="none">No country matches</div>';
   box.classList.add('on');$('tIn').setAttribute('aria-expanded','true');
 }
 function pickSug(i){const c=sugL[i];if(!c)return;guess(c.n);$('tIn').value='';suggest();if(T&&!T.over)$('tIn').focus()}
