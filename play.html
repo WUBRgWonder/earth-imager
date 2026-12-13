@@ -29,7 +29,8 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .scr{position:fixed;inset:0;display:none}
-.scr.on{display:block}
+.scr.on{display:block;animation:scrIn .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes scrIn{from{opacity:0;transform:scale(.985)}}
 .btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-weight:500}
 .btn:hover{border-color:var(--acc)}
 .btn.pri{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700}
@@ -40,24 +41,14 @@ a{color:var(--acc)}
 </style>
 <style>
 [hidden]{display:none!important}
-#home .top{margin:0 0 18px}#home .top h1{font-size:17px}
-#home .hero h2{font-size:clamp(28px,4vw,44px)}#home .hero p{font-size:15px;margin-bottom:20px}
-#home .mode{background:#0c1321;border-color:#233247}#home .art{height:clamp(90px,15vw,170px)}
-#home .art b{font-weight:500;background:#040912de;backdrop-filter:blur(6px)}
-#home .bd{gap:7px}#home .bd p{font-size:14px}#home .st{margin-bottom:5px}
-#key summary,#home summary{cursor:pointer;min-height:44px;line-height:44px;color:#a9bed6;font-size:14px}
-#home .acts,.pair{display:grid;grid-template-columns:1.2fr 1fr;gap:8px}
-#home .acts button{padding:0 6px;font-size:14px}
-#home .pri{background:#5fd4ff;border:0;color:#061423}
-#home .invite{grid-column:1/-1;color:#8ddfff;display:flex;align-items:center;justify-content:center;gap:9px;border-color:#233e53;background:#0f2233}
 #inviteBox{padding:0;color:#eef3ff;background:#0c1321;border:1px solid #273951;border-radius:24px;width:min(410px,96vw);overflow:auto}
 #inviteBox::backdrop{background:#010611bb;backdrop-filter:blur(9px)}
 .invitePic{height:145px;background:#0d2538 center/cover}#home .art{background-color:#0d2538}
-.inside{padding:20px}.inside small{color:#5fd4ff;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.inside{padding:20px}.inside small{color:#5fd4ff;font-weight:700}
 .inside h2{margin:6px 0;font-size:27px;line-height:1.1}.inside p{color:#bbcbe0;margin:10px 0 20px}
 #cancelInvite{position:absolute;right:10px;top:10px;background:#070e1edf;border:1px solid #ffffff40;border-radius:50%;width:44px;height:44px;font-size:24px}
 #sendInvite{width:100%;margin-bottom:9px}.pair button{padding:0 6px}
-@media(max-width:640px){#inviteBox{margin:auto auto 0;width:100vw;max-width:100vw;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom)}#home .bd{padding:13px}#home .art{height:88px}#home .wrap{padding-inline:12px}}
+@media(max-width:640px){#inviteBox{margin:auto auto 0;width:100vw;max-width:100vw;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom)}}
 </style></head>
 <body>
 
@@ -67,74 +58,78 @@ a{color:var(--acc)}
 <div class="pair"><button class="btn" id="linkInvite">Copy link</button><button class="btn" id="startInvite">Play this set</button></div></div></dialog>
 <!-- HOME -->
 <style>
-#home{overflow-y:auto;background:radial-gradient(1200px 600px at 70% -10%,#12305a 0,transparent 60%),radial-gradient(800px 500px at 0% 100%,#3a1420 0,transparent 60%),var(--bg)}
+html{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.btn{transition:transform .12s,background-color .2s,border-color .2s}.btn:active:not(:disabled){transform:scale(.97)}
 .wrap{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
-.top{display:flex;align-items:center;gap:12px;margin-bottom:24px}
-.top h1{margin:0;font-size:22px;flex:1}.top h1 span{color:var(--acc)}
-.hero h2{font-size:clamp(34px,6vw,56px);line-height:1.02;margin:0 0 10px;letter-spacing:-.02em}
-.hero p{max-width:620px;color:#c9d3e8;margin:0 0 28px}
-.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}
-.mode{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:rgba(10,14,24,.75);display:flex;flex-direction:column}
-.mode .art{height:150px;background:#111 center/cover;position:relative}
-.mode .art b{position:absolute;left:14px;bottom:10px;font-size:13px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.65)}
-.mode .bd{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1}
-.mode h3{margin:0;font-size:24px;line-height:1.1}
-.mode p{margin:0;color:#c9d3e8;font-size:15px}
-.mode .st{font-size:13px;color:var(--dim)}
-.mode .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
-.vs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.vs input{flex:1;min-width:110px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:16px}
-.foot{margin-top:28px;font-size:13px;color:var(--dim)}
+#home{overflow-y:auto;background:radial-gradient(900px 520px at 85% -12%,#123058 0,transparent 62%),var(--bg)}
+#home .wrap{max-width:560px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px max(96px,calc(var(--nav,64px) + 28px))}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:14px 2px 18px}
+.ph h1{margin:0;font-size:38px;line-height:1;letter-spacing:-.03em}
+.ph p{margin:6px 0 0;color:var(--dim);font-size:15px}
+.ring{position:relative;width:48px;height:48px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke:#ffffff1c;stroke-width:4}
+.ring .rv{stroke:var(--acc);stroke-linecap:round;stroke-dasharray:119.4;stroke-dashoffset:119.4;transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:700}
+.ring.full .rv{stroke:var(--good)}
+.tiles{display:flex;flex-direction:column;gap:10px}
+.tile{position:relative;display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px 10px 10px;border:1px solid #1d2a3d;border-radius:18px;background:#0b1220;text-align:left;transition:transform .14s,background-color .2s}
+.tile:active{transform:scale(.98);background:#101a2c}
+.tile .th{position:relative;flex:none;width:64px;height:64px;border-radius:13px;background:#0d2538 center/cover}
+.tile .tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.tile b{font-size:17px;font-weight:700;line-height:1.2}
+.tile small{font-size:13.5px;color:var(--dim)}
+.tile small.done{color:var(--good)}
+.tile .cv{flex:none;color:#4d5d78}
+.tile .go{display:none}
+.tile .live{position:absolute;left:5px;top:5px;padding:1px 6px;border-radius:6px;background:#ff3b5c;color:#fff;font:700 10px/1.5 "Space Grotesk",sans-serif;font-style:normal;right:auto}
+.tile.feat{order:-1;display:block;height:min(62vw,300px);padding:0;overflow:hidden;border-radius:24px;border-color:#24364f;margin-bottom:6px}
+.tile.feat .th{position:absolute;inset:0;width:auto;height:auto;border-radius:0}
+.tile.feat::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,#040810e6 100%);pointer-events:none}
+.tile.feat .tx{position:absolute;left:18px;right:110px;bottom:18px;z-index:1}
+.tile.feat b{font-size:26px;letter-spacing:-.02em}
+.tile.feat small{color:#c9d6ea;font-size:14px}
+.tile.feat .go{display:block;position:absolute;right:16px;bottom:18px;z-index:1;padding:11px 22px;border-radius:999px;background:var(--acc);color:#04121c;font-weight:700}
+.tile.feat .cv{display:none}
+.tile.feat .live{left:14px;top:14px;font-size:11px;padding:2px 8px}
+.foot{margin:22px 4px 0;font-size:12px;color:#5f6d86}
+.vs{display:flex;gap:8px;margin:0 0 12px}
+.vs input{flex:1;min-width:0;min-height:46px;padding:0 13px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:16px}
+.sheet{padding:0;margin:auto auto 0;width:min(480px,100vw);max-width:100vw;max-height:92vh;border:1px solid #24364f;border-bottom:0;border-radius:26px 26px 0 0;background:#0b1220;color:var(--ink);overflow:auto;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.9,.25,1)}
+.sheet.up{transform:none}
+.sheet::backdrop{background:#01040bb3;backdrop-filter:blur(6px)}
+@media(min-width:700px){.sheet{margin:auto;border-radius:26px;border-bottom:1px solid #24364f;transform:translateY(24px);opacity:0;transition:transform .25s,opacity .25s}.sheet.up{opacity:1}}
+.sArt{position:relative;height:150px;background:#0d2538 center/cover}
+.sArt::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#ffffff8c}
+.sx{position:absolute;right:12px;top:12px;width:36px;height:36px;border-radius:50%;border:0;background:#050a14c4;font-size:22px;line-height:1}
+.sIn{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.sIn h2{margin:0;font-size:26px;letter-spacing:-.02em;line-height:1.1}
+#sRules{margin:8px 0 6px;color:#c3cfe3;font-size:15px}
+.sSt{margin:0 0 16px;font-size:13.5px;color:var(--dim)}.sSt.done{color:var(--good)}
+.btn.big{width:100%;min-height:52px;font-size:16px;border-radius:14px;margin-bottom:8px}
+#gSheet .pri{background:var(--acc);border-color:var(--acc);color:#04121c}
+#gSheet .pair{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+#gSheet .pair .btn{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14.5px;padding:0 8px}
 </style>
 <section class="scr on" id="home">
   <div class="wrap">
-    <div class="top"><h1>Earth <span>Imager</span> · Play</h1></div>
-    <div class="hero">
-      <h2>Pick your challenge</h2>
-      <p>Play today’s set or send a friend the same practice round.</p>
+    <header class="ph"><div><h1>Play</h1><p id="hDate"></p></div>
+      <div class="ring" id="ring" role="img" aria-label="Games played today"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="rv" id="ringV" cx="22" cy="22" r="19"/></svg><b id="ringN">0/4</b></div></header>
+    <div class="tiles" id="tiles">
+      <button class="tile" data-g="woe"><span class="th" id="art0"></span><span class="tx"><b>Where on Earth?</b><small id="st0"></small></span><span class="go">Play</span><svg class="cv" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="tile" data-g="tra"><span class="th" id="art1"></span><span class="tx"><b>Tradle from Orbit</b><small id="st1"></small></span><span class="go">Play</span><svg class="cv" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="tile" data-g="bl"><span class="th" id="art2"></span><span class="tx"><b>Landmark Blitz</b><small id="st2"></small></span><span class="go">Play</span><svg class="cv" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="tile" data-g="cam"><span class="th" id="art3"><i class="live">Live</i></span><span class="tx"><b>NYC Cam Guess</b><small id="st3"></small></span><span class="go">Play</span><svg class="cv" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
     </div>
-    <div class="modes">
-      <article class="mode">
-        <div class="art" id="art0"><b>5 rounds · solo or versus</b></div>
-        <div class="bd">
-          <h3>Where on Earth?</h3>
-          <p>Read the terrain. Drop your pin as close as you can.</p>
-          <details><summary>Players · solo or versus</summary><div class="vs"><input id="p1" placeholder="Player 1" aria-label="Player 1 name"><input id="p2" placeholder="Player 2 (optional)" aria-label="Player 2 name"></div></details>
-          <div class="st" id="st0"></div>
-          <div class="acts"><button class="btn pri" data-go="woe" data-d="1">Daily challenge</button><button class="btn" data-go="woe" data-d="0">Practice</button><button class="btn invite" data-invite="woe" aria-label="Challenge a friend to Where on Earth?"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Challenge a friend</button></div>
-        </div>
-      </article>
-      <article class="mode">
-        <div class="art" id="art1"><b>6 guesses · daily</b></div>
-        <div class="bd">
-          <h3>Tradle from Orbit</h3>
-          <p>Guess the country from exports. Two misses unlock a satellite clue.</p>
-          <div class="st" id="st1"></div>
-          <div class="acts"><button class="btn pri" data-go="tra" data-d="1">Daily country</button><button class="btn" data-go="tra" data-d="0">Practice</button><button class="btn invite" data-invite="tra" aria-label="Challenge a friend to Tradle with satellite help"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Challenge a friend</button></div>
-        </div>
-      </article>
-      <article class="mode">
-        <div class="art" id="art2"><b>10 rounds · against the clock</b></div>
-        <div class="bd">
-          <h3>Landmark Blitz</h3>
-          <p>Name the landmark as the view zooms out. You have 15 seconds.</p>
-          <div class="st" id="st2"></div>
-          <div class="acts"><button class="btn pri" data-go="bl" data-d="1">Daily blitz</button><button class="btn" data-go="bl" data-d="0">Practice</button><button class="btn invite" data-invite="bl" aria-label="Challenge a friend to Landmark Blitz"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Challenge a friend</button></div>
-        </div>
-      </article>
-      <article class="mode">
-        <div class="art" id="art3"><b>5 rounds · live cameras</b><i class="live">LIVE</i></div>
-        <div class="bd">
-          <h3>NYC Cam Guess</h3>
-          <p>A live NYC traffic camera, right now. Pin where in the city it is.</p>
-          <div class="st" id="st3"></div>
-          <div class="acts"><button class="btn pri" data-go="cam" data-d="1">Daily set</button><button class="btn" data-go="cam" data-d="0">Practice</button></div>
-        </div>
-      </article>
-    </div>
-    <p class="foot">Imagery © Esri, Maxar, Earthstar Geographics. Trade data: BACI via the Observatory of Economic Complexity (oec.world). Country shapes: Natural Earth.</p>
+    <p class="foot">Imagery © Esri, Maxar, Earthstar Geographics. Trade data: BACI via OEC. Country shapes: Natural Earth.</p>
   </div>
 </section>
+<dialog id="gSheet" class="sheet" aria-labelledby="sName"><div class="sArt" id="sArt"><button class="sx" id="sClose" aria-label="Close">×</button></div>
+  <div class="sIn"><h2 id="sName"></h2><p id="sRules"></p><p class="sSt" id="sStat"></p>
+  <div class="vs" id="vsBox"><input id="p1" placeholder="Your name" aria-label="Player 1 name" autocomplete="off"><input id="p2" placeholder="Add a 2nd player" aria-label="Player 2 name" autocomplete="off"></div>
+  <button class="btn pri big" id="sDaily"></button>
+  <div class="pair"><button class="btn" id="sPrac">Practice</button><button class="btn" id="sInv"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Challenge a friend</button></div></div></dialog>
 
 <!-- WHERE ON EARTH -->
 <style>
@@ -273,8 +268,16 @@ a{color:var(--acc)}
 .tbl td,.tbl th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
 .tbl th{color:var(--dim);font-weight:500;font-size:13px}
 .big{font-size:44px;font-weight:700;line-height:1}
-.win{display:flex;gap:20px;flex-wrap:wrap;margin:10px 0}
-.win div{padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);min-width:150px}
+.win{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:14px 0 6px}
+.win>div{padding:12px 14px;border-radius:16px;background:#0b1220;border:1px solid #1d2a3d}
+.win .muted{font-size:13px}
+.win .big{font-size:30px;margin:4px 0 2px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#end .wrap{max-width:560px}
+#end h2{font-size:clamp(30px,8vw,46px);letter-spacing:-.02em}
+#endIn>p.muted:first-child{margin:8px 0 0;font-size:14px}
+#endIn>div:last-child{position:sticky;bottom:calc(var(--nav,64px) + 10px);display:grid!important;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;padding:10px;border-radius:20px;background:#0b1220ee;border:1px solid #1d2a3d;backdrop-filter:blur(10px)}
+#endIn>div:last-child>:first-child{grid-column:1/-1;min-height:50px}
+#endIn .pri{background:rgba(255,255,255,.07);border-color:var(--line);color:inherit;font-weight:500}
 </style>
 <section class="scr" id="end"><div class="wrap" id="endIn"></div></section>
 
@@ -510,7 +513,7 @@ function gSize(){const g=$('gbox');if(mob()){$('gBig').textContent=g.classList.c
 function gMini(on){$('gbox').classList.toggle('mini',on&&mob());gSize()}
 $('gBig').onclick=()=>{const g=$('gbox');if(mob())g.classList.toggle('mini');else g.classList.toggle('big');gSize()};
 let ghost=null;
-function commit(pin,first){const p=W.rounds[W.round];const km=hav(pin.lat,pin.lng,p[1],p[2]),pts=Math.round(scoreFor(km)*W.pen);
+function commit(pin,first){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}const p=W.rounds[W.round];const km=hav(pin.lat,pin.lng,p[1],p[2]),pts=Math.round(scoreFor(km)*W.pen);
   W.guess.push({lat:pin.lat,lng:pin.lng,km,pts,first:first?first.km:null});
   if(ghost){ghost.remove();ghost=null}$('gKeep').hidden=true;$('gGo').textContent='Guess';$('gGo').disabled=true;$('gbox').classList.remove('two');$('wWho').textContent='Round scored';
   const p2=W.rounds[W.round];
@@ -624,6 +627,7 @@ $('bOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(b&
 function blAnswer(btn){
   B.lock=true;cancelAnimationFrame(bTick);bmap.stop();
   const p=B.set[B.round],left=Math.max(0,1-(performance.now()-B.t0)/15000),ok=btn&&btn.dataset.n===p[0];
+  try{navigator.vibrate&&navigator.vibrate(ok?12:[30,50,30])}catch(e){}
   for(const b of $('bOpts').children){if(b.dataset.n===p[0])b.classList.add('ok');else if(b===btn)b.classList.add('no')}
   let pts=0;if(ok){B.streak++;B.right++;pts=Math.round((100+900*left)*mult());B.score+=pts;B.best=Math.max(B.best,B.streak)}else B.streak=0;
   B.hist.push({p,ok,pts});$('bScore').innerHTML=`Score <b>${fmtK(B.score)}</b>`;$('bStreak').innerHTML=`Streak <b>${B.streak}</b>`;
@@ -632,7 +636,7 @@ function blAnswer(btn){
   const token=roundToken;setTimeout(()=>{if(token!==roundToken)return;if(B.round<9){B.round++;blRound()}else blEnd()},2600);
 }
 function blEnd(){
-  const s=st('bl-stats')||{best:0,played:0};s.played++;s.best=Math.max(s.best,B.score);st('bl-stats',s);
+  const s=st('bl-stats')||{best:0,played:0};s.played++;s.best=Math.max(s.best,B.score);if(B.daily)s.daily={...(s.daily||{}),[today]:B.score};st('bl-stats',s);
   const share=`Earth Imager · Landmark Blitz${B.daily?' '+today:''}\n${fmtK(B.score)} pts · ${B.right}/10 · best streak ${B.best}\n${B.hist.map(h=>h.ok?'🟩':'🟥').join('')}`;
   $('endIn').innerHTML=`<p class="muted">Landmark Blitz${B.daily?' · Daily '+today:' · Practice'}</p><h2>${B.right>=9?'Eagle eye':B.right>=7?'Sharp spotter':B.right>=4?'Decent from orbit':'Needs more altitude'}</h2>
    <div class="win"><div><span class="muted">Score</span><div class="big">${fmtK(B.score)}</div></div><div><span class="muted">Correct</span><div class="big">${B.right}/10</div></div><div><span class="muted">Best streak</span><div class="big">${B.best}</div></div></div>
@@ -778,17 +782,47 @@ $('tForm').addEventListener('submit',e=>{e.preventDefault();if(sugL.length)pickS
 $('dShare').onclick=()=>send('Tradle from Orbit',T.share,'tra/'+T.seed+'/'+Number(T.help)+'/'+CTR.indexOf(T.ans)+'/'+T.data.y);$('dAgain').onclick=()=>traStart(false);$('tQuit').onclick=()=>{tradeRun++;show('home');stats()};
 
 /* ======================== HOME ======================== */
+const GM={woe:{n:'Where on Earth?',r:'Five satellite views. Drop a pin as close as you can. Clues help but cost points.',d:"Play today's set",i:0},
+ tra:{n:'Tradle from Orbit',r:'Guess the country from what it exports. Six tries. Two misses unlock a view from orbit.',d:"Play today's country",i:1},
+ bl:{n:'Landmark Blitz',r:'Ten landmarks from above, 15 seconds each. Name it before the view zooms out.',d:"Play today's blitz",i:2},
+ cam:{n:'NYC Cam Guess',r:'A live NYC traffic camera, right now. Pin where in the city it is.',d:"Play today's cams",i:3}};
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
+function dayStat(g){const s=st(g+'-stats');if(!s)return{s:null,done:false};
+  if(g==='tra')return{s,done:!!(s.days&&s.days.includes(today))};
+  return{s,done:!!(s.daily&&s.daily[today]!=null)}}
+function line(g){const {s,done}=dayStat(g);
+  if(done)return[g==='tra'?(s.last===today?`Solved today · streak ${s.streak}`:'Played today'):`Today ${fmtK(s.daily[today])} pts`,true];
+  if(g==='tra')return[s&&s.streak?`Streak ${s.streak} · new country today`:'New country today',false];
+  if(g==='cam')return['Live feeds, new set today',false];
+  return[s&&s.best?`Best ${fmtK(s.best)} · new set today`:'New set today',false]}
 function stats(){
-  const w=st('woe-stats'),t=st('tra-stats'),b=st('bl-stats');
-  $('st0').textContent=w?`Best ${fmtK(w.best)} · ${w.played} played${w.daily&&w.daily[today]?' · today '+fmtK(w.daily[today]):''}`:'Daily set resets at midnight.';
-  $('st1').textContent=t?`Streak ${t.streak} · won ${t.won}/${t.played}`:'New country every day.';
-  $('st2').textContent=b?`Best ${fmtK(b.best)} · ${b.played} played`:'15 seconds per landmark.';
-  const cs=st('cam-stats');$('st3').textContent=cs?`Best ${fmtK(cs.best)} · ${cs.played} played${cs.daily&&cs.daily[today]?' · today '+fmtK(cs.daily[today]):''}`:'Live feeds, different every time.';
-  try{const n=JSON.parse(localStorage.getItem('play-names')||'[]');if(n[0]&&!$('p1').value)$('p1').value=n[0];if(n[1]&&!$('p2').value)$('p2').value=n[1]}catch(e){}
+  $('hDate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  let n=0,feat=null;
+  for(const g of ['woe','tra','bl','cam']){const [t,done]=line(g),el=$('st'+GM[g].i);el.textContent=t;el.classList.toggle('done',done);if(done)n++;else if(!feat)feat=g}
+  document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('feat',t.dataset.g===(feat||'woe')));
+  $('ringN').textContent=n+'/4';$('ringV').style.strokeDashoffset=119.4*(1-n/4);$('ring').classList.toggle('full',n===4);$('ring').setAttribute('aria-label',n+' of 4 games played today');
+  try{const nm=JSON.parse(localStorage.getItem('play-names')||'[]');if(nm[0]&&!$('p1').value)$('p1').value=nm[0];if(nm[1]&&!$('p2').value)$('p2').value=nm[1]}catch(e){}
 }
-document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
-  try{localStorage.setItem('play-names',JSON.stringify([$('p1').value.trim(),$('p2').value.trim()]))}catch(e){}
-  const d=b.dataset.d==='1';b.dataset.go==='cam'?woeStart(d,null,d?today:newSeed(),'cam'):({woe:woeStart,tra:traStart,bl:blStart})[b.dataset.go](d)});
+let sheetG='woe';
+function openSheet(g){sheetG=g;const c=GM[g],[t,done]=line(g);buzz();
+  $('sArt').style.backgroundImage=$('art'+c.i).style.backgroundImage;
+  $('sName').textContent=c.n;$('sRules').textContent=c.r;$('sStat').textContent=t;$('sStat').classList.toggle('done',done);
+  $('sDaily').textContent=done&&g!=='tra'?'Replay today\'s set':done?'See today\'s result':c.d;
+  $('vsBox').hidden=g!=='woe';$('sInv').hidden=g==='cam';$('gSheet').querySelector('.pair').style.gridTemplateColumns=g==='cam'?'1fr':'';
+  const d=$('gSheet');d.showModal();requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('up')))}
+function closeSheet(then){const d=$('gSheet');d.classList.remove('up');setTimeout(()=>{d.close();then&&then()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:260)}
+$('tiles').addEventListener('click',e=>{const t=e.target.closest('.tile');if(t)openSheet(t.dataset.g)});
+$('sClose').onclick=()=>closeSheet();
+$('gSheet').addEventListener('click',e=>{if(e.target===$('gSheet'))closeSheet()});
+$('gSheet').addEventListener('cancel',e=>{e.preventDefault();closeSheet()});
+{let y0=null;const d=$('gSheet');d.addEventListener('touchstart',e=>{y0=d.scrollTop<=0?e.touches[0].clientY:null},{passive:true});
+ d.addEventListener('touchmove',e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy>0){d.style.transition='none';d.style.transform=`translateY(${dy}px)`}},{passive:true});
+ d.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;d.style.transition='';d.style.transform='';y0=null;if(dy>90)closeSheet()})}
+const go=(g,daily)=>{try{localStorage.setItem('play-names',JSON.stringify([$('p1').value.trim(),$('p2').value.trim()]))}catch(e){}
+  const p2=$('p2').value;if(g!=='woe')$('p2').value='';
+  buzz();closeSheet(()=>{g==='cam'?woeStart(daily,null,daily?today:newSeed(),'cam'):({woe:woeStart,tra:traStart,bl:blStart})[g](daily);if(g!=='woe')$('p2').value=p2})};
+$('sDaily').onclick=()=>go(sheetG,true);$('sPrac').onclick=()=>go(sheetG,false);
+$('sInv').onclick=()=>{const g=sheetG;closeSheet(()=>invitation(g,g+'/'+newSeed()+(g==='tra'?'/1':'')))};
 const newSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
 const gameNames={woe:'Where on Earth?',tra:'Tradle from Orbit',bl:'Landmark Blitz'};
 const link=hash=>location.origin+location.pathname+'#'+hash;
@@ -819,9 +853,6 @@ function invitation(game,hash,received=false){
  $('inviteBox').showModal();
 }
 $('cancelInvite').onclick=()=>$('inviteBox').close();
-for(const b of document.querySelectorAll('[data-invite]'))b.onclick=()=>{
- const g=b.dataset.invite;invitation(g,g+'/'+newSeed()+(g==='tra'?'/1':''));
-};
 stats();
 window.addEventListener('hashchange',()=>location.reload());
 const m=location.hash.slice(1);
