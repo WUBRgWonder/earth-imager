@@ -268,8 +268,16 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .tbl td,.tbl th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
 .tbl th{color:var(--dim);font-weight:500;font-size:13px}
 .big{font-size:44px;font-weight:700;line-height:1}
-.win{display:flex;gap:20px;flex-wrap:wrap;margin:10px 0}
-.win div{padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);min-width:150px}
+.win{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:14px 0 6px}
+.win>div{padding:12px 14px;border-radius:16px;background:#0b1220;border:1px solid #1d2a3d}
+.win .muted{font-size:13px}
+.win .big{font-size:30px;margin:4px 0 2px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#end .wrap{max-width:560px}
+#end h2{font-size:clamp(30px,8vw,46px);letter-spacing:-.02em}
+#endIn>p.muted:first-child{margin:8px 0 0;font-size:14px}
+#endIn>div:last-child{position:sticky;bottom:calc(var(--nav,64px) + 10px);display:grid!important;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;padding:10px;border-radius:20px;background:#0b1220ee;border:1px solid #1d2a3d;backdrop-filter:blur(10px)}
+#endIn>div:last-child>:first-child{grid-column:1/-1;min-height:50px}
+#endIn .pri{background:rgba(255,255,255,.07);border-color:var(--line);color:inherit;font-weight:500}
 </style>
 <section class="scr" id="end"><div class="wrap" id="endIn"></div></section>
 
