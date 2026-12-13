@@ -338,7 +338,7 @@ const brg=(a,b,c,d)=>{const r=Math.PI/180,y=Math.sin((d-b)*r)*Math.cos(c*r),x=Ma
 const fmtK=n=>Math.round(n).toLocaleString();
 function show(id){for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);window.scrollTo(0,0);if(window.appNav)appNav.hide(id!=='home'&&id!=='end')}
 const thumb=(lat,lon,z)=>{const n=2**z,r=lat*Math.PI/180;return ESRI+`World_Imagery/MapServer/tile/${z}/${Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)}/${Math.floor((lon+180)/360*n)}`};
-$('art0').style.backgroundImage=`url(${thumb(40.758,-73.9855,14)})`;$('art1').style.backgroundImage=`url(${thumb(29.9792,31.1342,13)})`;$('art3').style.backgroundImage=`url(${camUrl('f3d82b25-6b10-44c7-ae89-30df075a7ac8')})`;$('art2').style.backgroundImage=`url(${thumb(48.8584,2.2945,16)})`;
+$('art0').style.backgroundImage=`url(${thumb(40.758,-73.9855,14)})`;$('art1').style.backgroundImage=`url(${thumb(29.9792,31.1342,13)})`;$('art3').style.backgroundImage=`url(https://webcams.nyctmc.org/api/cameras/f3d82b25-6b10-44c7-ae89-30df075a7ac8/image?t=${Date.now()})`;$('art2').style.backgroundImage=`url(${thumb(48.8584,2.2945,16)})`;
 
 /* name, lat, lon, zoom, region, fact, landmark? */
 const P=[
