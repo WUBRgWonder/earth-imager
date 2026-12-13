@@ -122,6 +122,15 @@ a{color:var(--acc)}
           <div class="acts"><button class="btn pri" data-go="bl" data-d="1">Daily blitz</button><button class="btn" data-go="bl" data-d="0">Practice</button><button class="btn invite" data-invite="bl" aria-label="Challenge a friend to Landmark Blitz"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Challenge a friend</button></div>
         </div>
       </article>
+      <article class="mode">
+        <div class="art" id="art3"><b>5 rounds · live cameras</b><i class="live">LIVE</i></div>
+        <div class="bd">
+          <h3>NYC Cam Guess</h3>
+          <p>A live NYC traffic camera, right now. Pin where in the city it is.</p>
+          <div class="st" id="st3"></div>
+          <div class="acts"><button class="btn pri" data-go="cam" data-d="1">Daily set</button><button class="btn" data-go="cam" data-d="0">Practice</button></div>
+        </div>
+      </article>
     </div>
     <p class="foot">Imagery © Esri, Maxar, Earthstar Geographics. Trade data: BACI via the Observatory of Economic Complexity (oec.world). Country shapes: Natural Earth.</p>
   </div>
@@ -166,12 +175,14 @@ a{color:var(--acc)}
     <span class="pill" id="wRound"></span>
     <span class="pill" id="wScore"></span>
     <span class="sp"></span>
-    <button class="pill hb" id="hint">Hint</button>
+    <button class="pill hb" id="hint" aria-expanded="false">Clues</button>
   </div>
+  <div class="clues" id="clues" hidden><p>Each clue costs 10% of this round's points.</p><div id="clueList"></div></div>
   <div class="hintbar" id="hintBar" aria-live="polite"></div>
+  <div id="camv" hidden><img id="camImg" alt="Live NYC traffic camera"><span class="camtag">LIVE · NYC DOT</span></div>
   <div id="gbox">
     <div id="gmap"></div>
-    <div class="gbar"><span class="who" id="wWho">Tap the map to place your pin</span><button class="btn" id="gBig">Expand</button><button class="btn pri" id="gGo" disabled>Guess</button></div>
+    <div class="gbar"><span class="who" id="wWho">Tap the map to place your pin</span><button class="btn" id="gBig">Expand</button><button class="btn" id="gKeep" hidden>Keep 1st</button><button class="btn pri" id="gGo" disabled>Guess</button></div>
   </div>
   <div id="reveal"><small id="rC"></small><h3 id="rT"></h3><p id="rD"></p><div class="res" id="rRes"></div><a id="explore" class="btn" target="_blank" rel="noopener">Explore on globe ↗</a><button class="btn acc" id="rNext">Next round</button></div>
   <div id="pass"><div><p class="muted">No peeking</p><h3 id="passT"></h3><p class="muted" id="passS"></p><button class="btn pri" id="passGo" style="margin-top:14px">I'm ready</button></div></div>
@@ -292,6 +303,24 @@ a{color:var(--acc)}
 #omap{height:170px;border-radius:10px;overflow:hidden}
 @media(max-width:720px){.hints{grid-template-columns:minmax(0,1fr)}}
 
+
+.clues{position:absolute;top:calc(56px + env(safe-area-inset-top));right:10px;z-index:6;width:min(320px,calc(100% - 20px));padding:12px;border-radius:16px;background:#0c111d;border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.6)}
+.clues p{margin:0 0 8px;font-size:12px;color:var(--dim)}
+.clue{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 12px;margin-bottom:6px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);text-align:left}
+.clue{padding:8px 12px}.clue b{font-weight:500;display:block}.clue small{color:var(--dim);font-size:12px}.clue>small{flex:none}
+.clue:disabled{opacity:.45}
+.hintbar{align-items:flex-start}
+.hintbar .hc{font-size:12px;padding:5px 9px}
+.hc img{display:block;width:56px;height:56px;border-radius:6px;margin-top:4px;object-fit:cover}
+#gbox.two .gbar{flex-wrap:wrap}#gbox.two .who{flex:1 1 100%;font-size:14px}
+@media(max-width:720px){#gbox.mini.two{height:104px}}
+.hc.hot{background:#ff6b4a;color:#fff}
+#woe.cam #vmap{visibility:hidden}
+#camv{position:absolute;inset:0;z-index:1;background:#000;display:grid;place-items:center}
+#camv img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
+.camtag{position:absolute;left:10px;bottom:calc(76px + env(safe-area-inset-bottom));padding:4px 9px;border-radius:8px;background:#ff3b5c;font-size:11px;font-weight:700;letter-spacing:.03em}
+@media(min-width:721px){.camtag{bottom:12px}}
+.art .live{position:absolute;right:12px;top:10px;padding:2px 8px;border-radius:6px;background:#ff3b5c;font-style:normal;font-size:11px;font-weight:700}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
 <script>
@@ -305,7 +334,7 @@ let toastT;const toast=m=>{const t=$('toast');t.textContent=m;t.style.transform=
 const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
 const IMG=ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',LBL=ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
 const ATTR='Imagery © Esri, Maxar, Earthstar Geographics';
-const style=(labels,globe)=>({version:8,projection:{type:globe?'globe':'mercator'},sources:{i:{type:'raster',tiles:[IMG],tileSize:256,maxzoom:19,attribution:ATTR},...(labels?{l:{type:'raster',tiles:[LBL],tileSize:256,maxzoom:19}}:{})},layers:[{id:'i',type:'raster',source:'i'},...(labels?[{id:'l',type:'raster',source:'l'}]:[])]});
+const style=(labels,globe)=>({version:8,projection:{type:globe?'globe':'mercator'},sources:{i:{type:'raster',tiles:[IMG],tileSize:256,maxzoom:17,attribution:ATTR},...(labels?{l:{type:'raster',tiles:[LBL],tileSize:256,maxzoom:19}}:{})},layers:[{id:'i',type:'raster',source:'i'},...(labels?[{id:'l',type:'raster',source:'l'}]:[])]});
 function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}
   let a=h>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const shuffle=(arr,r)=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -314,7 +343,7 @@ const brg=(a,b,c,d)=>{const r=Math.PI/180,y=Math.sin((d-b)*r)*Math.cos(c*r),x=Ma
 const fmtK=n=>Math.round(n).toLocaleString();
 function show(id){for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);window.scrollTo(0,0);if(window.appNav)appNav.hide(id!=='home'&&id!=='end')}
 const thumb=(lat,lon,z)=>{const n=2**z,r=lat*Math.PI/180;return ESRI+`World_Imagery/MapServer/tile/${z}/${Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)}/${Math.floor((lon+180)/360*n)}`};
-$('art0').style.backgroundImage=`url(${thumb(40.758,-73.9855,14)})`;$('art1').style.backgroundImage=`url(${thumb(29.9792,31.1342,13)})`;$('art2').style.backgroundImage=`url(${thumb(48.8584,2.2945,16)})`;
+$('art0').style.backgroundImage=`url(${thumb(40.758,-73.9855,14)})`;$('art1').style.backgroundImage=`url(${thumb(29.9792,31.1342,13)})`;$('art3').style.backgroundImage=`url(https://webcams.nyctmc.org/api/cameras/f3d82b25-6b10-44c7-ae89-30df075a7ac8/image?t=${Date.now()})`;$('art2').style.backgroundImage=`url(${thumb(48.8584,2.2945,16)})`;
 
 /* name, lat, lon, zoom, region, fact, landmark? */
 const P=[
@@ -402,11 +431,22 @@ const LM=P.filter(p=>p[6]);
 /* ======================== WHERE ON EARTH ======================== */
 let W=null,vmap=null,gmap=null,gmk=null;
 const PC=['#5fd4ff','#ff6b4a'];
-function woeStart(daily,custom,seed=daily?today:newSeed()){
+const CAMS=[["Midtown","Times Square","f3d82b25-6b10-44c7-ae89-30df075a7ac8",40.758722,-73.98536],["Midtown","Times Square, 7th Ave","bc2fd2da-1d56-46fa-a1ab-8674fac93877",40.756707,-73.986442],["Midtown","Rockefeller Center","62ecb539-5e6c-40ff-a771-ea77153cc4ed",40.757839,-73.979362],["Midtown","5th Ave at 42nd St","f4e822f7-d2a2-4146-851c-04b2fa6d5265",40.753492,-73.980897],["Midtown","Columbus Circle","c880d0c4-db84-44c2-9f00-62f21a83b5d0",40.768532,-73.98209],["Midtown","5th Ave at Central Park","b5a78bda-3ca9-4ad4-bd03-4cee70baba2d",40.764289,-73.973023],["Midtown","Intrepid, West Side","2be7f4d2-3a72-45ba-95ad-b526643ef248",40.764275,-73.998569],["Downtown","World Trade Center","5beee073-18a8-4349-af6b-75eff7a78371",40.712078,-74.010108],["Downtown","Brooklyn Bridge walkway","0f3b6031-fe36-43df-b2c7-6120e0580309",40.709046,-74.000735],["Downtown","Battery Park","7cfc551d-403d-46a8-aa74-89f472b7136b",40.70461,-74.0142],["Downtown","Union Square","d47d2f63-cdc1-4f28-bc4c-e64ac07e4f1d",40.73483,-73.99087],["Downtown","Canal St, Chinatown","b6369867-aa5f-4df3-8af3-dcac2eb0dfc8",40.719655,-74.001842],["Upper East Side","York Ave at 72nd St","d45fb588-de4c-4139-9e27-5b2d4c371b3d",40.76687,-73.9538],["Upper East Side","FDR Drive at 73rd St","5adef8a1-5ad0-4a73-8d87-e1e545ba8cbb",40.766599,-73.950845],["Upper East Side","Park Ave at 72nd St","b062d611-e0e8-40be-a180-c583391276f5",40.77114,-73.963907],["Upper East Side","Queensboro Bridge","975c7dd6-d6d7-4eaa-843d-fbe8eb7a1eb3",40.75906,-73.959466],["Upper West Side","Central Park, 72nd St","3f04a686-f97c-4187-8968-cb09265e08ff",40.770785,-73.978337],["Brooklyn","Cobble Hill, Hicks St","2ade65cd-0d12-4c31-9a65-da75d9d62d4e",40.6846,-74.0009],["Brooklyn","Atlantic Ave at Henry St","821d0c4e-f43f-4968-ad2d-566e40e53df6",40.690718,-73.996235],["Brooklyn","Atlantic Ave at Hicks St","8820f260-11c9-49dd-8839-0ff47707b6f2",40.691006,-73.99784],["Brooklyn","Brooklyn Bridge Park","95f77270-6143-4522-b55e-a3ef8cc48e18",40.691928,-73.999892],["Brooklyn","DUMBO, Old Fulton St","9010e3c3-c888-43d4-9c26-59e9b802dbcb",40.702956,-73.994687],["Brooklyn","Barclays Center","053afe02-e1b3-4bea-9995-787e72c7fff4",40.683572,-73.976083],["Brooklyn","Grand Army Plaza","1c51b3ec-3d29-4025-928d-4e182e7c0bd5",40.672744,-73.968781],["Bridges","Brooklyn Bridge entrance","60fbce69-38fa-42b2-9ae8-41aea66abddf",40.699961,-73.986828],["Bridges","Williamsburg Bridge","a9979a0c-71f2-4f5e-a87c-4d29c1104d5c",40.717805,-73.985691],["Bridges","Verrazzano Bridge","7d06c900-a5e5-49ca-96b9-93a0662a2069",40.606337,-74.031758]];
+const camUrl=id=>`https://webcams.nyctmc.org/api/cameras/${id}/image?t=${Date.now()}`;
+const camRound=c=>[c[1],c[3],c[4],16.5,c[0],'Live NYC DOT traffic camera in '+c[0]+'.',c[2]];
+let camT=null;
+const isCam=()=>W&&W.mode==='cam';
+const scoreFor=km=>Math.round(5000*Math.exp(-km/(isCam()?2.0:1492.7)));
+const dist=km=>km<1?Math.round(km*1000)+' m':fmtK(km)+' km';
+const CMP=['north','northeast','east','southeast','south','southwest','west','northwest'],ARW=['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'];
+function camShow(p){clearInterval(camT);const im=$('camImg');let tries=0;
+  im.onerror=()=>{if(++tries>1)return;const used=new Set(W.rounds.map(r=>r[6]));const alt=CAMS.find(c=>!used.has(c[2]));if(alt){const np=camRound(alt);W.rounds[W.round]=np;camShow(np)}};
+  im.src=camUrl(p[6]);camT=setInterval(()=>{if(document.hidden||W.lock&&!$('reveal').classList.contains('on'))return;const n=new Image();n.onload=()=>{im.src=n.src};n.src=camUrl(W.rounds[W.round][6])},3000)}
+function woeStart(daily,custom,seed=daily?today:newSeed(),mode='woe'){
   const names=[$('p1').value.trim()||'Player 1',$('p2').value.trim()].filter(Boolean);
-  const r=seeded('woe'+seed);
-  const rounds=custom||shuffle(P,r).slice(0,5);
-  W={daily,seed,custom:!!custom,names,round:0,n:rounds.length,rounds,score:names.map(()=>0),hist:[],turn:0,guess:[],pen:1};
+  const r=seeded(mode+seed);
+  const rounds=custom||(mode==='cam'?shuffle(CAMS,r).slice(0,5).map(camRound):shuffle(P,r).slice(0,5));
+  W={mode,daily,seed,custom:!!custom,names,round:0,n:rounds.length,rounds,score:names.map(()=>0),hist:[],turn:0,guess:[],pen:1};
   show('woe');
   if(!vmap){
     vmap=new maplibregl.Map({container:'vmap',style:style(false,false),center:[0,0],zoom:2,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
@@ -423,36 +463,71 @@ function woeRound(){
   $('reveal').classList.remove('on');$('gbox').classList.remove('rv');hintReset();
   for(const m of extra)m.remove();extra=[];if(ansMk){ansMk.remove();ansMk=null}
   if(gmap.getSource('ln'))gmap.getSource('ln').setData({type:'FeatureCollection',features:[]});
-  vmap.setMinZoom(Math.max(2,p[3]-2.5));vmap.jumpTo({center:[p[2],p[1]],zoom:p[3]});
-  gmap.jumpTo({center:[10,25],zoom:.6});
+  const cam=isCam();$('camv').hidden=!cam;$('woe').classList.toggle('cam',cam);$('hint').hidden=cam;$('clues').hidden=true;
+  if(cam)camShow(p);else{clearInterval(camT);vmap.setMinZoom(Math.max(2,p[3]-2.5));vmap.jumpTo({center:[p[2],p[1]],zoom:p[3]});prefetchClues(p)}
+  gmap.jumpTo(cam?{center:[-73.975,40.72],zoom:10.3}:{center:[10,25],zoom:.6});
   $('wRound').innerHTML=W.custom?'<b>Friend\'s challenge</b>':`Round <b>${W.round+1}</b>/${W.n}`;
   woeTurn();
 }
 function woeTurn(){
-  if(gmk)gmk.remove();W.pin=null;$('gGo').disabled=true;gMini(true);
+  if(gmk)gmk.remove();W.pin=null;$('gGo').disabled=true;gMini(true);W.try=0;W.first=null;if(ghost){ghost.remove();ghost=null}$('gGo').textContent='Guess';$('gKeep').hidden=true;$('gbox').classList.remove('two');
   const n=W.names[W.turn];
   $('wWho').innerHTML=W.names.length>1?`<span style="color:${PC[W.turn]}">${esc(n)}</span>, your guess`:(mob()?'Open the map to guess':'Tap the map to place your pin');
   $('wScore').innerHTML=W.names.map((nm,i)=>`<span style="color:${PC[i]}">${esc(nm)}</span> <b>${fmtK(W.score[i])}</b>`).join(' · ');
   if(W.names.length>1){$('passT').textContent=`${n}'s turn`;$('passS').textContent=W.turn?`Hand the phone to ${n}. ${W.names[0]}'s pin is hidden.`:`Round ${W.round+1} of ${W.n}`;$('pass').classList.add('on')}
 }
-$('passGo').onclick=()=>{$('pass').classList.remove('on');const p=W.rounds[W.round];vmap.jumpTo({center:[p[2],p[1]],zoom:p[3]})};
+$('passGo').onclick=()=>{$('pass').classList.remove('on');const p=W.rounds[W.round];if(!isCam())vmap.jumpTo({center:[p[2],p[1]],zoom:p[3]})};
 const mob=()=>innerWidth<=720;
-function hintLabel(){const p=W.rounds[W.round];const reg=!!p[4];$('hint').disabled=W.hz&&(W.hc||!reg);$('hint').textContent=(!W.hc&&reg)?'Hint: region':!W.hz?'Hint: zoom out':'No hints left'}
-function hintChips(){const p=W.rounds[W.round],c=[];if(W.hc)c.push(`<span class="hc">Region · ${esc(p[4])}</span>`);if(W.hz)c.push('<span class="hc">Zoomed out</span>');if(W.pen<1)c.push(`<span class="hc m">Max this round ${fmtK(5000*W.pen)}</span>`);$('hintBar').innerHTML=c.join('')}
-function hintReset(){W.hz=0;W.hc=0;W.pen=1;hintLabel();hintChips()}
-$('hint').onclick=()=>{const p=W.rounds[W.round];
-  if(!W.hc&&p[4]){W.hc=1;W.pen-=.2}
-  else if(!W.hz){W.hz=1;W.pen-=.2;vmap.setMinZoom(Math.max(1.5,p[3]-6));vmap.easeTo({zoom:p[3]-4,duration:1500})}
-  hintLabel();hintChips()};
+const WX=c=>c===0?'clear':c<=2?'partly cloudy':c===3?'overcast':c<=48?'foggy':c<=57?'drizzling':c<=67?'raining':c<=77?'snowing':c<=82?'showers':c<=86?'snow showers':'thunderstorms';
+const CL=[['elev','Elevation','How high is this spot?'],['time','Local time','What time is it there now?'],['wx','Weather now','Live conditions there'],['night','Night lights','How bright is the area at night?'],['zoom','Zoom out','See more of the surroundings']];
+function prefetchClues(p){
+  const R={};W.cl=R;W.used={};
+  R.wx=fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p[1]}&longitude=${p[2]}&current=temperature_2m,weather_code,is_day&timezone=auto`).then(r=>r.json()).catch(()=>null);
+  R.elev=new Promise(res=>{const z=11,n=2**z,x=(p[2]+180)/360*n,rr=p[1]*Math.PI/180,y=(1-Math.log(Math.tan(rr)+1/Math.cos(rr))/Math.PI)/2*n,im=new Image();im.crossOrigin='anonymous';
+    im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(Math.floor(x%1*256),Math.floor(y%1*256),1,1).data;res(Math.round(d[0]*256+d[1]+d[2]/256-32768))}catch(e){res(null)}};
+    im.onerror=()=>res(null);im.src=`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${Math.floor(x)}/${Math.floor(y)}.png`});
+}
+function nightTile(p){const z=6,n=2**z,x=Math.floor((p[2]+180)/360*n),rr=p[1]*Math.PI/180,y=Math.floor((1-Math.log(Math.tan(rr)+1/Math.cos(rr))/Math.PI)/2*n);return `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/${z}/${y}/${x}.png`}
+function clueList(){$('clueList').innerHTML=CL.map(([k,t,d])=>`<button class="clue" data-k="${k}" ${W.used&&W.used[k]?'disabled':''}><span><b>${t}</b><small>${d}</small></span><small>${W.used&&W.used[k]?'Used':'−10%'}</small></button>`).join('')}
+function hintChips(){const c=[];const u=W.used||{};
+  for(const k of ['elev','time','wx','night','zoom'])if(u[k])c.push(`<span class="hc">${u[k]}</span>`);
+  if(W.first)c.push(`<span class="hc hot">1st guess ${dist(W.first.km)} off · go ${CMP[Math.round(W.first.b/45)%8]} ${ARW[Math.round(W.first.b/45)%8]}</span>`);
+  if(W.pen<1)c.push(`<span class="hc m">Max this round ${fmtK(5000*W.pen)}</span>`);$('hintBar').innerHTML=c.join('')}
+function hintLabel(){const n=Object.keys(W.used||{}).length;$('hint').textContent=n?`Clues · ${n} used`:'Clues';$('hint').disabled=n>=CL.length}
+function hintReset(){W.pen=1;W.used={};hintLabel();hintChips();$('clues').hidden=true;$('hint').setAttribute('aria-expanded','false')}
+$('hint').onclick=e=>{e.stopPropagation();const o=$('clues').hidden;if(o)clueList();$('clues').hidden=!o;$('hint').setAttribute('aria-expanded',String(o))};
+document.addEventListener('click',e=>{if(!e.target.closest('#clues,#hint'))$('clues').hidden=true});
+$('clueList').addEventListener('click',async e=>{const b=e.target.closest('.clue');if(!b||b.disabled)return;const k=b.dataset.k,p=W.rounds[W.round];b.disabled=true;b.lastChild.textContent='…';
+  let txt='';
+  if(k==='zoom'){vmap.setMinZoom(Math.max(1.5,p[3]-6));vmap.easeTo({zoom:p[3]-4,duration:1500});txt='Zoomed out'}
+  else if(k==='night')txt=`Night lights nearby<img src="${nightTile(p)}" alt="Night lights around this spot">`;
+  else if(k==='elev'){const v=await W.cl.elev;txt=v==null?'Elevation unavailable':v<-5?'Below sea level':v<15?'Near sea level':`${fmtK(v)} m above sea level`}
+  else{const j=await W.cl.wx;if(!j||!j.current)txt=k==='time'?'Local time unavailable':'Weather unavailable';
+    else if(k==='time'){const d=new Date(Date.now()+j.utc_offset_seconds*1000);txt='Local time '+d.toLocaleString('en-US',{timeZone:'UTC',weekday:'short',hour:'numeric',minute:'2-digit'})+(j.current.is_day?' · daytime':' · night')}
+    else{const t=j.current.temperature_2m;txt=`${Math.round(t)}°C / ${Math.round(t*9/5+32)}°F, ${WX(j.current.weather_code)}`}}
+  W.used[k]=txt;W.pen=Math.max(.5,1-.1*Object.keys(W.used).length);clueList();hintLabel();hintChips()});
 function gSize(){const g=$('gbox');if(mob()){$('gBig').textContent=g.classList.contains('mini')?'Open map':'Hide map'}else $('gBig').textContent=g.classList.contains('big')?'Shrink':'Expand';setTimeout(()=>gmap.resize(),320)}
 function gMini(on){$('gbox').classList.toggle('mini',on&&mob());gSize()}
 $('gBig').onclick=()=>{const g=$('gbox');if(mob())g.classList.toggle('mini');else g.classList.toggle('big');gSize()};
+let ghost=null;
+function commit(pin,first){const p=W.rounds[W.round];const km=hav(pin.lat,pin.lng,p[1],p[2]),pts=Math.round(scoreFor(km)*W.pen);
+  W.guess.push({lat:pin.lat,lng:pin.lng,km,pts,first:first?first.km:null});
+  if(ghost){ghost.remove();ghost=null}$('gKeep').hidden=true;$('gGo').textContent='Guess';$('gGo').disabled=true;$('gbox').classList.remove('two');$('wWho').textContent='Round scored';
+  const p2=W.rounds[W.round];
+  if(W.turn<W.names.length-1){W.turn++;hintReset();if(!isCam())vmap.setMinZoom(Math.max(2,p2[3]-2.5));woeTurn();return}
+  woeReveal()}
+$('gKeep').onclick=()=>{if(W.first)commit(W.first,null)};
 $('gGo').onclick=()=>{
   if(!W.pin)return;const p=W.rounds[W.round];
-  const km=hav(W.pin.lat,W.pin.lng,p[1],p[2]),pts=Math.round(5000*Math.exp(-km/1492.7)*W.pen);
-  W.guess.push({lat:W.pin.lat,lng:W.pin.lng,km,pts});
-  if(W.turn<W.names.length-1){W.turn++;hintReset();vmap.setMinZoom(Math.max(2,p[3]-2.5));woeTurn();return}
-  woeReveal();
+  if(!W.try){const km=hav(W.pin.lat,W.pin.lng,p[1],p[2]);
+    if(scoreFor(km)>=4900){commit(W.pin,null);return}
+    W.first={lat:W.pin.lat,lng:W.pin.lng,km,b:brg(W.pin.lat,W.pin.lng,p[1],p[2])};W.try=1;
+    const el=document.createElement('div');el.style.cssText=`width:14px;height:14px;border-radius:50%;background:${PC[W.turn]};opacity:.45;border:2px dashed #fff`;
+    ghost=new maplibregl.Marker({element:el}).setLngLat([W.pin.lng,W.pin.lat]).addTo(gmap);if(gmk)gmk.remove();W.pin=null;
+    $('gGo').disabled=true;$('gGo').textContent='Final guess';$('gKeep').hidden=false;$('gbox').classList.add('two');
+    $('wWho').innerHTML=`<b>${dist(km)}</b> off · head ${CMP[Math.round(W.first.b/45)%8]} ${ARW[Math.round(W.first.b/45)%8]}`;
+    hintChips();return}
+  commit(W.pin,W.first);
 };
 // Resolve custom challenges only after the guess, never while playing.
 async function resolveFriendSpot(p,session){
@@ -481,30 +556,31 @@ function woeReveal(){
   W.guess.forEach((g,i)=>{W.score[i]+=g.pts;const d=document.createElement('div');d.style.cssText=`width:16px;height:16px;border-radius:50%;background:${PC[i]};border:3px solid #fff`;extra.push(new maplibregl.Marker({element:d}).setLngLat([g.lng,g.lat]).addTo(gmap));b.extend([g.lng,g.lat]);
     feats.push({type:'Feature',properties:{c:PC[i]},geometry:{type:'LineString',coordinates:[[g.lng,g.lat],[p[2],p[1]]]}})});
   if(gmap.getSource('ln'))gmap.getSource('ln').setData({type:'FeatureCollection',features:feats});
-  if(mob()){$('gbox').classList.remove('mini');$('gbox').classList.add('rv');$('gBig').textContent='Hide map'}else $('gbox').classList.add('big');setTimeout(()=>{gmap.resize();gmap.fitBounds(b,{padding:60,maxZoom:6,duration:1200})},300);
+  if(mob()){$('gbox').classList.remove('mini');$('gbox').classList.add('rv');$('gBig').textContent='Hide map'}else $('gbox').classList.add('big');setTimeout(()=>{gmap.resize();gmap.fitBounds(b,{padding:60,maxZoom:isCam()?15:6,duration:1200})},300);
   W.hist.push({p,g:W.guess.slice()});
   $('rC').textContent=p[4];$('rT').textContent=p[0];$('rD').textContent=p[5];
-  $('rRes').innerHTML=W.guess.map((g,i)=>`<div style="--c:${PC[i]}"><span>${esc(W.names[i])} · ${g.km<1?'<1':fmtK(g.km)} km</span><b>+${fmtK(g.pts)}</b></div><div class="bar" style="--c:${PC[i]};padding:0;background:rgba(255,255,255,.1)"><i style="width:${g.pts/50}%"></i></div>`).join('');
+  $('rRes').innerHTML=W.guess.map((g,i)=>`<div style="--c:${PC[i]}"><span>${esc(W.names[i])} · ${g.first!=null?dist(g.first)+' → ':''}${dist(g.km)}</span><b>+${fmtK(g.pts)}</b></div><div class="bar" style="--c:${PC[i]};padding:0;background:rgba(255,255,255,.1)"><i style="width:${g.pts/50}%"></i></div>`).join('');
   $('explore').href='./#v='+[p[1],p[2],p[3],0,0].join(',')+'&b=esri';$('rNext').textContent=W.round<W.n-1?'Next round':'See results';$('hintBar').innerHTML='';
   $('reveal').classList.add('on');
   if(W.custom)resolveFriendSpot(p,W);
   $('wScore').innerHTML=W.names.map((nm,i)=>`<span style="color:${PC[i]}">${esc(nm)}</span> <b>${fmtK(W.score[i])}</b>`).join(' · ');
-  vmap.setMinZoom(1);vmap.easeTo({zoom:p[3]-1,duration:1200});
+  if(!isCam()){vmap.setMinZoom(1);vmap.easeTo({zoom:p[3]-1,duration:1200})}
 }
 $('rNext').onclick=()=>{$('gbox').classList.remove('big','rv');if(W.round<W.n-1){W.round++;setTimeout(()=>{gmap.resize();woeRound()},280)}else woeEnd()};
-$('wQuit').onclick=()=>{$('pass').classList.remove('on');show('home');stats()};
+$('wQuit').onclick=()=>{clearInterval(camT);$('pass').classList.remove('on');show('home');stats()};
 const sq=pts=>pts>=4500?'🟩':pts>=2500?'🟨':pts>=800?'🟧':'🟥';
 function woeEnd(){
   const best=Math.max(...W.score),solo=W.names.length===1;
-  if(solo&&!W.custom){const k='woe-stats',s=st(k)||{best:0,played:0,daily:{}};s.played++;s.best=Math.max(s.best,W.score[0]);if(W.daily)s.daily[today]=W.score[0];st(k,s)}
-  const share=`Earth Imager · Where on Earth?${W.daily?' '+today:''}\n`+W.names.map((n,i)=>`${W.names.length>1?n+': ':''}${fmtK(W.score[i])}/${fmtK(W.n*5000)} ${W.hist.map(h=>sq(h.g[i].pts)).join('')}`).join('\n');
+  clearInterval(camT);const GN=isCam()?'NYC Cam Guess':'Where on Earth?';
+  if(solo&&!W.custom){const k=isCam()?'cam-stats':'woe-stats',s=st(k)||{best:0,played:0,daily:{}};s.played++;s.best=Math.max(s.best,W.score[0]);if(W.daily)s.daily[today]=W.score[0];st(k,s)}
+  const share=`Earth Imager · ${GN}${W.daily?' '+today:''}\n`+W.names.map((n,i)=>`${W.names.length>1?n+': ':''}${fmtK(W.score[i])}/${fmtK(W.n*5000)} ${W.hist.map(h=>sq(h.g[i].pts)).join('')}`).join('\n');
   const win=solo?'':W.score[0]===W.score[1]?'Dead heat':`${esc(W.names[W.score.indexOf(best)])} wins`;
-  $('endIn').innerHTML=`<p class="muted">Where on Earth?${W.daily?' · Daily '+today:' · Practice'}</p><h2>${solo?rank(W.score[0]/W.n*5):win}</h2>
+  $('endIn').innerHTML=`<p class="muted">${GN}${W.daily?' · Daily '+today:' · Practice'}</p><h2>${solo?rank(W.score[0]/W.n*5):win}</h2>
    <div class="win">${W.names.map((n,i)=>`<div><span class="muted" style="color:${PC[i]}">${esc(n)}</span><div class="big">${fmtK(W.score[i])}</div><span class="muted">of ${fmtK(W.n*5000)}</span></div>`).join('')}</div>
-   <table class="tbl"><tr><th>Place</th>${W.names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr>${W.hist.map(h=>`<tr><td>${esc(h.p[0])}</td>${h.g.map(g=>`<td>${sq(g.pts)} ${fmtK(g.pts)} <span class="muted">· ${fmtK(g.km)} km</span></td>`).join('')}</tr>`).join('')}</table>
+   <table class="tbl"><tr><th>Place</th>${W.names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr>${W.hist.map(h=>`<tr><td>${esc(h.p[0])}</td>${h.g.map(g=>`<td>${sq(g.pts)} ${fmtK(g.pts)} <span class="muted">· ${dist(g.km)}</span></td>`).join('')}</tr>`).join('')}</table>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" id="eShare">Share result</button><button class="btn pri" id="eAgain">Play practice round</button><button class="btn" id="eHome">Home</button></div>`;
   show('end');
-  $('eShare').onclick=()=>send('Where on Earth?',share,W.custom?'c='+btoa(JSON.stringify(W.rounds[0].slice(1,4))):'woe/'+W.seed);$('eAgain').onclick=()=>woeStart(false);$('eHome').onclick=()=>{show('home');stats()};
+  $('eShare').onclick=()=>send(GN,share,W.custom?'c='+btoa(JSON.stringify(W.rounds[0].slice(1,4))):'woe/'+W.seed);$('eAgain').onclick=()=>woeStart(false,null,undefined,W.mode);$('eHome').onclick=()=>{show('home');stats()};
 }
 const rank=s=>s>=22000?'Orbital genius':s>=17000?'Seasoned navigator':s>=11000?'Solid explorer':s>=6000?'Getting your bearings':'Lost in space';
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied. Paste it to your opponent.')}catch(e){prompt('Copy your result',t)}}
@@ -707,11 +783,12 @@ function stats(){
   $('st0').textContent=w?`Best ${fmtK(w.best)} · ${w.played} played${w.daily&&w.daily[today]?' · today '+fmtK(w.daily[today]):''}`:'Daily set resets at midnight.';
   $('st1').textContent=t?`Streak ${t.streak} · won ${t.won}/${t.played}`:'New country every day.';
   $('st2').textContent=b?`Best ${fmtK(b.best)} · ${b.played} played`:'15 seconds per landmark.';
+  const cs=st('cam-stats');$('st3').textContent=cs?`Best ${fmtK(cs.best)} · ${cs.played} played${cs.daily&&cs.daily[today]?' · today '+fmtK(cs.daily[today]):''}`:'Live feeds, different every time.';
   try{const n=JSON.parse(localStorage.getItem('play-names')||'[]');if(n[0]&&!$('p1').value)$('p1').value=n[0];if(n[1]&&!$('p2').value)$('p2').value=n[1]}catch(e){}
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
   try{localStorage.setItem('play-names',JSON.stringify([$('p1').value.trim(),$('p2').value.trim()]))}catch(e){}
-  const d=b.dataset.d==='1';({woe:woeStart,tra:traStart,bl:blStart})[b.dataset.go](d)});
+  const d=b.dataset.d==='1';b.dataset.go==='cam'?woeStart(d,null,d?today:newSeed(),'cam'):({woe:woeStart,tra:traStart,bl:blStart})[b.dataset.go](d)});
 const newSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
 const gameNames={woe:'Where on Earth?',tra:'Tradle from Orbit',bl:'Landmark Blitz'};
 const link=hash=>location.origin+location.pathname+'#'+hash;
@@ -750,7 +827,7 @@ window.addEventListener('hashchange',()=>location.reload());
 const m=location.hash.slice(1);
 if(/^(?:bl|woe)\/[a-z0-9-]{1,16}$|^tra\/[a-z0-9-]{1,16}\/[01](?:\/\d{1,3}\/202[34])?$/.test(m))invitation(m.split('/')[0],m,true);
 else if(m.startsWith('c=')){try{const c=JSON.parse(atob(m.slice(2).replace(/-/g,'+').replace(/_/g,'/')));const [la,lo,z,nm]=c;if(isFinite(la)&&isFinite(lo)){$('p2').value='';setTimeout(()=>woeStart(false,[[String(nm||'Your friend\'s spot').slice(0,60),+la,+lo,Math.min(18,Math.max(10,+z||15)),'','Picked by a friend on Earth Imager.']]),50)}}catch(e){}}
-else if(m==='tradle')traStart(true);else if(m==='blitz')blStart(true);else if(m==='where')woeStart(true);
+else if(m==='tradle')traStart(true);else if(m==='blitz')blStart(true);else if(m==='where')woeStart(true);else if(m==='nyc')woeStart(true,null,today,'cam');
 }
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
