@@ -319,7 +319,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 #gbox.two .gbar{flex-wrap:wrap}#gbox.two .who{flex:1 1 100%;font-size:14px}
 @media(max-width:720px){#gbox.mini.two{height:104px}}
 .hc.hot{background:#ff6b4a;color:#fff}
-#woe.cam #vmap{visibility:hidden}
+#woe.cam #vmap,#woe.cam #vmap .maplibregl-ctrl{visibility:hidden!important}
 #camv{position:absolute;inset:0;z-index:1;background:#000;display:grid;place-items:center}
 #camv img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
 .camtag{position:absolute;left:10px;bottom:calc(76px + env(safe-area-inset-bottom));padding:4px 9px;border-radius:8px;background:#ff3b5c;font-size:11px;font-weight:700;letter-spacing:.03em}
@@ -487,7 +487,7 @@ function woeRound(){
 function woeTurn(){
   if(gmk)gmk.remove();W.pin=null;$('gGo').disabled=true;gMini(true);W.try=0;W.first=null;if(ghost){ghost.remove();ghost=null}$('gGo').textContent='Guess 1 of 2';$('gKeep').hidden=true;$('gbox').classList.remove('two');
   const n=W.names[W.turn];
-  $('wWho').innerHTML=W.names.length>1?`<span style="color:${PC[W.turn]}">${esc(n)}</span>, you get 2 guesses`:(mob()?'Open the map. You get 2 guesses.':'Tap the map. You get 2 guesses.');
+  $('wWho').innerHTML=W.names.length>1?`<span style="color:${PC[W.turn]}">${esc(n)}</span>, you get 2 guesses`:(mob()?'2 tries this round':'Tap the map. You get 2 guesses.');
   $('wScore').innerHTML=W.names.map((nm,i)=>`<span style="color:${PC[i]}">${esc(nm)}</span> <b>${fmtK(W.score[i])}</b>`).join(' · ');
   if(W.names.length>1){$('passT').textContent=`${n}'s turn`;$('passS').textContent=W.turn?`Hand the phone to ${n}. ${W.names[0]}'s pin is hidden.`:`Round ${W.round+1} of ${W.n}`;$('pass').classList.add('on')}
 }
