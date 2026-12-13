@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070d"><title>Weather · Earth Imager</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:800px;padding:calc(14px + env(safe-area-inset-top)) 16px calc(40px + var(--nav,env(safe-area-inset-bottom)) + var(--navd,0px));background:#05070d;color:#eef3ff;font:15px/1.5 'Space Grotesk',system-ui,sans-serif}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+a,button{color:#5fd4ff;display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+button{background:#101928;padding:0 14px;border:1px solid #263749;border-radius:24px;font:inherit;cursor:pointer}
+h1{font-size:32px;margin:16px 0 0;letter-spacing:-1px}h2{font-size:19px;margin:25px 0 10px}
+small,#status,footer{color:#a2b2c9;font-size:13px}.lbl{font-weight:700;font-size:15px;color:#eef3ff}
+.orbit{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 0;padding:14px 16px;border-radius:16px;border:1px solid #26405b;background:#0c1525;color:#eef3ff;min-height:64px}.orbit b{display:block}.orbit small{display:block}#hero{padding:20px;margin:14px 0;border-radius:20px;background:radial-gradient(ellipse at top right,#164965,transparent 90%),#111b2d;border:1px solid #26405b}
+#temp{font-size:56px;line-height:1.2;letter-spacing:-3px}#hero p{margin:12px 0 0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.grid div{background:#101725;padding:12px;border-radius:14px}.grid strong,.grid span{display:block}.grid span{font-size:13px;color:#5fd4ff}
+.row{display:grid;align-items:center;grid-template-columns:1fr 2fr 1fr 1fr 1fr;min-height:49px;border-bottom:1px solid #1c2736;gap:4px;font-size:14px;font-variant-numeric:tabular-nums}
+.row :nth-child(n+3){text-align:right}.row :nth-child(4){color:#5fd4ff}.row:first-child{color:#a2b2c9;font-size:12px}footer{margin-top:20px}
+@media(max-width:540px){.grid{grid-template-columns:1fr 1fr}.row{font-size:12px}.row:first-child{font-size:11px}}
+</style></head><body>
+<header><span class="lbl">Weather</span><button id="refresh">Refresh</button></header>
+<h1 id="place">Brooklyn, NY</h1><div id="status" role="status">Getting the forecast…</div>
+<main hidden>
+<section id="hero"><small>NEXT 24 HOURS · °F</small><div class="line"><strong id="temp"></strong><b id="condition"></b></div><div id="feels"></div><p id="brief"></p></section>
+<div class="grid" id="periods"></div>
+<a class="orbit" id="orbit" href="./#v=40.69,-73.99,5.2,0,0&b=viirs"><span><b>See today's clouds from orbit</b><small>NOAA-20 satellite view over this area</small></span><span>→</span></a>
+<h2>Hourly forecast</h2>
+<div id="hours"></div>
+</main>
+<footer><button id="locate">Use my location</button> <button id="reset" hidden>Brooklyn</button>
+<p>Location is optional. Rounded coordinates go to Open-Meteo for this visit only. Times are local to the forecast area. Wind and gusts in mph.</p>
+<a href="https://open-meteo.com/">Weather data by Open-Meteo ↗</a></footer>
+<script>
+const el=id=>document.getElementById(id);
+const home=[40.69,-73.99,'Brooklyn, NY','America/New_York'];
+let place=home,controller,updated=0;
+function condition(c){
+ if(c===0)return 'Clear';
+ if(c===1)return 'Mostly clear';
+ if(c===2)return 'Partly cloudy';
+ if(c===3)return 'Overcast';
+ if(c<=48)return 'Fog';
+ if([56,57,66,67].includes(c))return 'Freezing rain';
+ if(c<=55)return 'Drizzle';
+ if(c<=65)return 'Rain';
+ if(c<=77||c===85||c===86)return 'Snow';
+ return c<=82?'Showers':'Thunderstorms';
+}
+function render(h,zone){
+ const i=h.time.findIndex(t=>t*1000>Date.now()-3600000);
+ if(i<0||h.time[i]*1000>Date.now()||Object.values(h).some(a=>a.length<i+24||a.slice(i,i+24).some(v=>!Number.isFinite(v))))throw Error();
+ const fmt=new Intl.DateTimeFormat('en-US',{hour:'numeric',timeZone:zone});
+ const rows=h.time.slice(i,i+24).map((t,k)=>{
+   const j=k+i;
+   return {time:fmt.format(t*1000),temp:Math.round(h.temperature_2m[j]),feel:Math.round(h.apparent_temperature[j]),chance:h.precipitation_probability[j],wind:Math.round(h.wind_speed_10m[j]),gust:Math.round(h.wind_gusts_10m[j]),desc:condition(h.weather_code[j]),rain:h.precipitation[j],humidity:h.relative_humidity_2m[j]};
+ });
+ const now=rows[0],peak=(r,k)=>Math.max(...r.map(x=>x[k])),low=r=>Math.min(...r.map(x=>x.temp));
+ el('temp').textContent=now.temp+'°';el('condition').textContent=now.desc;
+ el('feels').textContent='Feels like '+now.feel+'° · '+now.humidity+'% humidity';
+ const wet=rows.find(x=>x.chance>=50);
+ el('brief').textContent=low(rows)+'° to '+peak(rows,'temp')+'°. '+(wet?'Precipitation likely from around '+wet.time+'. ':'Peak precipitation chance '+peak(rows,'chance')+'%. ')+'Gusts up to '+peak(rows,'gust')+' mph.';
+ el('periods').replaceChildren();el('hours').innerHTML='<div class="row"><span>Time</span><span>Sky</span><span>°F / feels</span><span>Precip.</span><span>Wind</span></div>';
+ for(let k=0;k<24;k++){
+  const r=rows[k];
+  if(k%6===0){
+   const a=rows.slice(k,k+6),d=document.createElement('div');
+   d.innerHTML='<small>'+r.time+' · 6 hrs</small><strong>'+low(a)+'° – '+peak(a,'temp')+'°</strong><span>'+peak(a,'chance')+'% peak · '+a.reduce((n,x)=>n+x.rain,0).toFixed(2)+' in</span>';
+   el('periods').append(d);
+  }
+  const d=document.createElement('div');d.className='row';
+  for(const v of [r.time,r.desc,r.temp+' / '+r.feel,r.chance+'%',r.wind]){const s=document.createElement('span');s.textContent=v;d.append(s)}
+  el('hours').append(d);
+ }
+ updated=Date.now();el('status').textContent='Updated '+new Date().toLocaleTimeString('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+ document.querySelector('main').hidden=false;
+}
+async function load(p){
+ controller?.abort();const c=controller=new AbortController(),timer=setTimeout(()=>c.abort(),12000);
+ place=p;el('place').textContent=p[2];el('orbit').href='./#v='+(+p[0]).toFixed(2)+','+(+p[1]).toFixed(2)+',5.2,0,0&b=viirs';el('reset').hidden=p===home;
+ el('status').textContent='Getting the forecast…';document.querySelector('main').hidden=true;
+ try{
+ const res=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+p[0]+'&longitude='+p[1]+'&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,relative_humidity_2m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timeformat=unixtime&forecast_days=3'+(p===home?'':'&timezone=auto'),{signal:c.signal});
+ if(!res.ok)throw Error();
+ const data=await res.json();if(c===controller)render(data.hourly,p[3]||data.timezone);
+ }catch{if(c===controller)el('status').textContent='Forecast unavailable. Tap Refresh to try again.'}finally{clearTimeout(timer)}
+}
+el('refresh').onclick=()=>load(place);el('reset').onclick=()=>load(home);
+el('locate').onclick=()=>{
+ const fail=()=>el('status').textContent='Location unavailable. Showing '+place[2]+'.';
+ if(!navigator.geolocation)return fail();
+ navigator.geolocation.getCurrentPosition(p=>load([p.coords.latitude.toFixed(2),p.coords.longitude.toFixed(2),'Near me']),fail,{timeout:10000});
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-updated>900000)load(place)});
+load(home);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script><script src="nav.js"></script></body></html>

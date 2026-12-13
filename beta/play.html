@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earth Imager · Play</title>
+<meta name="description" content="Geography games on real satellite imagery: Where on Earth?, Landmark Blitz, and Tradle from Orbit.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#05070d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Earth">
+<link rel="preconnect" href="https://server.arcgisonline.com">
+<link rel="preconnect" href="https://api-v2.oec.world">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{--bg:#05070d;--panel:rgba(10,14,24,.9);--line:rgba(255,255,255,.12);--ink:#eef3ff;--dim:#93a0bb;--acc:#5fd4ff;--hot:#ff6b4a;--good:#4dd0a8;--warn:#ffd34d;--bad:#ff4d6d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Space Grotesk",system-ui,sans-serif}
+body{overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.scr{position:fixed;inset:0;display:none}
+.scr.on{display:block}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-weight:500}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#04121c;font-weight:700}
+.btn:disabled{opacity:.4;cursor:default}
+.muted{color:var(--dim)}
+a{color:var(--acc)}
+</style>
+<style>
+[hidden]{display:none!important}
+#home .top{margin:0 0 18px}#home .top h1{font-size:17px}
+#home .hero h2{font-size:clamp(28px,4vw,44px)}#home .hero p{font-size:15px;margin-bottom:20px}
+#home .mode{background:#0c1321;border-color:#233247}#home .art{height:clamp(90px,15vw,170px)}
+#home .art b{font-weight:500;background:#040912de;backdrop-filter:blur(6px)}
+#home .bd{gap:7px}#home .bd p{font-size:14px}#home .st{margin-bottom:5px}
+#key summary,#home summary{cursor:pointer;min-height:44px;line-height:44px;color:#a9bed6;font-size:14px}
+#home .acts,.pair{display:grid;grid-template-columns:1.2fr 1fr;gap:8px}
+#home .acts button{padding:0 6px;font-size:14px}
+#home .pri{background:#5fd4ff;border:0;color:#061423}
+#home .invite{grid-column:1/-1;color:#8ddfff;display:flex;align-items:center;justify-content:center;gap:9px;border-color:#233e53;background:#0f2233}
+#inviteBox{padding:0;color:#eef3ff;background:#0c1321;border:1px solid #273951;border-radius:24px;width:min(410px,96vw);overflow:auto}
+#inviteBox::backdrop{background:#010611bb;backdrop-filter:blur(9px)}
+.invitePic{height:145px;background:#0d2538 center/cover}#home .art{background-color:#0d2538}
+.inside{padding:20px}.inside small{color:#5fd4ff;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.inside h2{margin:6px 0;font-size:27px;line-height:1.1}.inside p{color:#bbcbe0;margin:10px 0 20px}
+#cancelInvite{position:absolute;right:10px;top:10px;background:#070e1edf;border:1px solid #ffffff40;border-radius:50%;width:44px;height:44px;font-size:24px}
+#sendInvite{width:100%;margin-bottom:9px}.pair button{padding:0 6px}
+@media(max-width:640px){#inviteBox{margin:auto auto 0;width:100vw;max-width:100vw;border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom)}#home .bd{padding:13px}#home .art{height:88px}#home .wrap{padding-inline:12px}}
+</style></head>
+<body>
+
+<dialog id="inviteBox" aria-labelledby="iTitle"><div class="invitePic"></div><div class="inside">
+<button id="cancelInvite" aria-label="Close">×</button><small id="iTag"></small><h2 id="iTitle"></h2><p id="iText"></p>
+<button class="btn acc" id="sendInvite">Share challenge</button>
+<div class="pair"><button class="btn" id="linkInvite">Copy link</button><button class="btn" id="startInvite">Play this set</button></div></div></dialog>
+<!-- HOME -->
+<style>
+#home{overflow-y:auto;background:radial-gradient(1200px 600px at 70% -10%,#12305a 0,transparent 60%),radial-gradient(800px 500px at 0% 100%,#3a1420 0,transparent 60%),var(--bg)}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.top h1{margin:0;font-size:22px;flex:1}.top h1 span{color:var(--acc)}
+.hero h2{font-size:clamp(34px,6vw,56px);line-height:1.02;margin:0 0 10px;letter-spacing:-.02em}
+.hero p{max-width:620px;color:#c9d3e8;margin:0 0 28px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}
+.mode{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:rgba(10,14,24,.75);display:flex;flex-direction:column}
+.mode .art{height:150px;background:#111 center/cover;position:relative}
+.mode .art b{position:absolute;left:14px;bottom:10px;font-size:13px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.65)}
+.mode .bd{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.mode h3{margin:0;font-size:24px;line-height:1.1}
+.mode p{margin:0;color:#c9d3e8;font-size:15px}
+.mode .st{font-size:13px;color:var(--dim)}
+.mode .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.vs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.vs input{flex:1;min-width:110px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:16px}
+.foot{margin-top:28px;font-size:13px;color:var(--dim)}
+</style>
+<section class="scr on" id="home">
+  <div class="wrap">
+    <div class="top"><h1>Earth <span>Imager</span> · Play</h1></div>
+    <div class="hero">
+      <h2>Pick your challenge</h2>
+      <p>Play today’s set or send a friend the same practice round.</p>
+    </div>
+    <div class="modes">
+      <article class="mode">
+        <div class="art" id="art0"><b>5 rounds · solo or versus</b></div>
+        <div class="bd">
+          <h3>Where on Earth?</h3>
+          <p>Read the terrain. Drop your pin as close as you can.</p>
+          <details><summary>Players · solo or versus</summary><div class="vs"><input id="p1" placeholder="Player 1" aria-label="Player 1 name"><input id="p2" placeholder="Player 2 (optional)" aria-label="Player 2 name"></div></details>
+          <div class="st" id="st0"></div>
+          <div class="acts"><button class="btn pri" data-go="woe" data-d="1">Daily challenge</button><button class="btn" data-go="woe" data-d="0">Practice</button><button class="btn invite" data-invite="woe" aria-label="Challenge a friend to Where on Earth?"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Challenge a friend</button></div>
+        </div>
+      </article>
+      <article class="mode">
+        <div class="art" id="art1"><b>6 guesses · daily</b></div>
+        <div class="bd">
+          <h3>Tradle from Orbit</h3>
+          <p>Guess the country from exports. Two misses unlock a satellite clue.</p>
+          <div class="st" id="st1"></div>
+          <div class="acts"><button class="btn pri" data-go="tra" data-d="1">Daily country</button><button class="btn" data-go="tra" data-d="0">Practice</button><button class="btn invite" data-invite="tra" aria-label="Challenge a friend to Tradle with satellite help"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Challenge a friend</button></div>
+        </div>
+      </article>
+      <article class="mode">
+        <div class="art" id="art2"><b>10 rounds · against the clock</b></div>
+        <div class="bd">
+          <h3>Landmark Blitz</h3>
+          <p>Name the landmark as the view zooms out. You have 15 seconds.</p>
+          <div class="st" id="st2"></div>
+          <div class="acts"><button class="btn pri" data-go="bl" data-d="1">Daily blitz</button><button class="btn" data-go="bl" data-d="0">Practice</button><button class="btn invite" data-invite="bl" aria-label="Challenge a friend to Landmark Blitz"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Challenge a friend</button></div>
+        </div>
+      </article>
+      <article class="mode">
+        <div class="art" id="art3"><b>5 rounds · live cameras</b><i class="live">LIVE</i></div>
+        <div class="bd">
+          <h3>NYC Cam Guess</h3>
+          <p>A live NYC traffic camera, right now. Pin where in the city it is.</p>
+          <div class="st" id="st3"></div>
+          <div class="acts"><button class="btn pri" data-go="cam" data-d="1">Daily set</button><button class="btn" data-go="cam" data-d="0">Practice</button></div>
+        </div>
+      </article>
+    </div>
+    <p class="foot">Imagery © Esri, Maxar, Earthstar Geographics. Trade data: BACI via the Observatory of Economic Complexity (oec.world). Country shapes: Natural Earth.</p>
+  </div>
+</section>
+
+<!-- WHERE ON EARTH -->
+<style>
+#woe #vmap{position:absolute;inset:0}
+.hud{position:absolute;top:10px;left:10px;right:10px;z-index:3;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.hud>*{pointer-events:auto}
+.pill{padding:8px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:14px;font-weight:500;backdrop-filter:blur(10px)}
+.pill b{color:var(--acc)}
+.sp{flex:1}
+#gbox{position:absolute;right:12px;bottom:12px;z-index:3;width:min(440px,calc(100% - 24px));height:min(340px,46vh);border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;transition:width .25s,height .25s}
+#gbox.big{width:min(760px,calc(100% - 24px));height:min(560px,70vh)}
+#gmap{flex:1}
+.gbar{display:flex;gap:8px;padding:8px;align-items:center}
+.gbar .who{flex:1;font-size:14px;font-weight:500}
+#reveal{position:absolute;left:12px;bottom:12px;z-index:4;width:min(420px,calc(100% - 24px));padding:16px;border-radius:16px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(10px);display:none}
+#reveal.on{display:block}
+#reveal small{color:var(--hot);font-weight:500}
+#reveal h3{margin:2px 0 6px;font-size:26px;line-height:1.1}
+#reveal p{margin:0 0 10px;color:#c9d3e8;font-size:15px}
+.res{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.res div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-variant-numeric:tabular-nums}
+.res div b{color:var(--c)}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--c)}
+#pass{position:absolute;inset:0;z-index:8;background:radial-gradient(circle at 50% 40%,#12305a,#05070d 70%);display:none;place-items:center;text-align:center;padding:20px}
+#pass.on{display:grid}
+#pass h3{font-size:clamp(30px,6vw,52px);margin:0 0 6px;line-height:1.05}
+.pill[hidden]{display:none}
+#hint:disabled{opacity:.45}
+@media(max-width:720px){#reveal{bottom:auto;top:calc(56px + env(safe-area-inset-top));max-height:calc(56vh - 70px);overflow-y:auto;padding:12px}#reveal h3{font-size:22px}#reveal p{font-size:14px}
+  #gbox{left:8px;right:8px;width:auto;height:62vh}#gbox.mini{height:60px}#gbox.mini #gmap{visibility:hidden;flex:0 0 0}#gbox.rv{height:38vh}
+  .hud{gap:6px}.pill{padding:7px 10px;font-size:13px}
+  #woe .maplibregl-ctrl-bottom-right,#bl .maplibregl-ctrl-bottom-right{bottom:calc(80px + env(safe-area-inset-bottom))}#bl .maplibregl-ctrl-bottom-right{bottom:calc(150px + env(safe-area-inset-bottom))}}
+</style>
+<section class="scr" id="woe">
+  <div id="vmap"></div>
+  <div class="hud">
+    <button class="pill" id="wQuit" aria-label="Quit">✕</button>
+    <span class="pill" id="wRound"></span>
+    <span class="pill" id="wScore"></span>
+    <span class="sp"></span>
+    <button class="pill hb" id="hint" aria-expanded="false">Clues</button>
+  </div>
+  <div class="clues" id="clues" hidden><p>Each clue costs 10% of this round's points.</p><div id="clueList"></div></div>
+  <div class="hintbar" id="hintBar" aria-live="polite"></div>
+  <div id="camv" hidden><img id="camImg" alt="Live NYC traffic camera"><span class="camtag">LIVE · NYC DOT</span></div>
+  <div id="gbox">
+    <div id="gmap"></div>
+    <div class="gbar"><span class="who" id="wWho">Tap the map to place your pin</span><button class="btn" id="gBig">Expand</button><button class="btn" id="gKeep" hidden>Keep 1st</button><button class="btn pri" id="gGo" disabled>Guess</button></div>
+  </div>
+  <div id="reveal"><small id="rC"></small><h3 id="rT"></h3><p id="rD"></p><div class="res" id="rRes"></div><a id="explore" class="btn" target="_blank" rel="noopener">Explore on globe ↗</a><button class="btn acc" id="rNext">Next round</button></div>
+  <div id="pass"><div><p class="muted">No peeking</p><h3 id="passT"></h3><p class="muted" id="passS"></p><button class="btn pri" id="passGo" style="margin-top:14px">I'm ready</button></div></div>
+</section>
+
+<!-- LANDMARK BLITZ -->
+<style>
+#bl #bmap{position:absolute;inset:0}
+#bTimer{position:absolute;left:0;top:0;height:5px;background:var(--hot);z-index:4;width:100%}
+#bOpts{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;width:min(720px,calc(100% - 24px));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#bOpts button{min-height:58px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);font-weight:500;font-size:16px;line-height:1.2}
+#bOpts button:hover{border-color:var(--acc)}
+#bOpts button.ok{background:var(--good);color:#04121c;border-color:var(--good)}
+#bOpts button.no{background:var(--bad);border-color:var(--bad)}
+#bFlash{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:5;padding:16px 22px;border-radius:16px;background:var(--panel);border:1px solid var(--line);text-align:center;display:none;max-width:min(520px,calc(100% - 24px))}
+#bFlash.on{display:block}
+#bFlash h3{margin:0;font-size:28px;line-height:1.1}
+</style>
+<section class="scr" id="bl">
+  <div id="bTimer"></div>
+  <div id="bmap"></div>
+  <div class="hud"><button class="pill" id="bQuit">✕ Quit</button><span class="pill" id="bRound"></span><span class="pill" id="bScore"></span><span class="pill" id="bStreak"></span></div>
+  <div id="bFlash"><h3 id="bfT"></h3><p id="bfD" class="muted" style="margin:6px 0 0"></p></div>
+  <div id="bOpts"></div>
+</section>
+
+<!-- TRADLE FROM ORBIT -->
+<style>
+#tra{overflow-y:auto}
+.tw{max-width:860px;margin:0 auto;padding:12px 14px 40px}
+.thead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.thead h2{margin:0;font-size:22px;flex:1}
+.tq{font-size:15px;color:#c9d3e8;margin:0 0 8px}
+#tm{position:relative;width:100%;aspect-ratio:5/3;border-radius:14px;overflow:hidden;background:#0a0e18;border:1px solid var(--line)}
+#tm div{position:absolute;padding:4px 6px;overflow:hidden;border:1px solid rgba(0,0,0,.35);color:#fff;font-size:12px;line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+#tm div b{display:block;font-size:14px}
+#tm .ld{inset:0;display:grid;place-items:center;border:0;color:var(--dim);font-size:15px}
+.tform{position:relative;display:flex;gap:8px;margin:12px 0}
+.tform input{flex:1;min-height:52px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:17px}
+.tform input:focus{border-color:var(--acc);outline:none}
+#tSug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:10;display:none;border-radius:14px;border:1px solid var(--line);background:#0c111d;box-shadow:0 12px 40px rgba(0,0,0,.6);overflow:hidden}
+#tSug.on{display:block}
+#tSug button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:17px}
+#tSug button:last-child{border-bottom:0}
+#tSug button.hl,#tSug button:hover{background:rgba(95,212,255,.12)}
+#tSug button .f{font-size:22px;line-height:1;min-width:28px}
+#tSug button mark{background:none;color:var(--acc);font-weight:700}
+#tSug .none{padding:14px;color:var(--dim)}
+@media(max-width:720px){#tm{aspect-ratio:4/3}.gr span{padding:9px 10px;font-size:14px}}
+.guesses{display:flex;flex-direction:column;gap:6px}
+.gr{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px}
+.gr span{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr span.w{background:var(--good);color:#04121c;font-weight:700}
+.gr .ar{display:inline-block}
+.gr.em span{background:rgba(255,255,255,.03);color:transparent}
+.hints{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-top:12px}
+.hint{border:1px dashed var(--line);border-radius:14px;padding:10px;min-height:60px}
+.hint h4{margin:0 0 6px;font-size:14px;font-weight:500;color:var(--dim)}
+#omap{height:220px;border-radius:10px;overflow:hidden}
+.done{margin-top:14px;padding:16px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);display:none}
+.done.on{display:block}
+.done h3{margin:0 0 4px;font-size:28px;line-height:1.1}
+#fmap{height:300px;border-radius:12px;overflow:hidden;margin:10px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:12px;color:var(--dim)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+</style>
+<section class="scr" id="tra">
+  <div class="tw">
+    <div class="thead"><button class="btn" id="tQuit">✕</button><h2>Tradle from Orbit</h2><span class="pill" id="tTag"></span></div>
+    <p class="tq" id="tQ">Which country exports this?</p>
+    <div id="tm"><div class="ld">Loading real trade data…</div></div>
+    <details id="key"><summary>Export categories</summary><div class="legend" id="tLeg"></div></details>
+    <form class="tform" id="tForm" autocomplete="off"><input id="tIn" placeholder="Start typing a country" aria-label="Country guess" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" role="combobox" aria-controls="tSug" aria-expanded="false"><button class="btn pri" id="tGo">Guess</button><div id="tSug" role="listbox"></div></form>
+    <div class="hints">
+      <div class="hint" id="hO"><h4 id="h1T"></h4><div id="omap" hidden></div></div>
+      <div class="hint" id="hR"><h4 id="h2T"></h4><div id="h2" class="hv"></div></div>
+    </div>
+    <div class="guesses" id="tG"></div>
+    <div class="done" id="tDone"><small class="muted" id="dS"></small><h3 id="dT"></h3><div id="fmap"></div><div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" id="dShare">Share result</button><a class="btn" id="dGlobe" style="display:inline-grid;place-items:center;text-decoration:none">Explore on globe</a><button class="btn" id="dAgain">Practice another</button></div></div>
+  </div>
+</section>
+
+<!-- END -->
+<style>
+#end{overflow-y:auto;background:radial-gradient(900px 500px at 50% -10%,#12305a,transparent 60%),var(--bg)}
+#end h2{font-size:clamp(34px,6vw,52px);line-height:1.02;margin:6px 0 10px}
+.tbl{width:100%;border-collapse:collapse;margin:14px 0;font-variant-numeric:tabular-nums}
+.tbl td,.tbl th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+.tbl th{color:var(--dim);font-weight:500;font-size:13px}
+.big{font-size:44px;font-weight:700;line-height:1}
+.win{display:flex;gap:20px;flex-wrap:wrap;margin:10px 0}
+.win div{padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);min-width:150px}
+</style>
+<section class="scr" id="end"><div class="wrap" id="endIn"></div></section>
+
+<div id="toast" style="position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);z-index:50;padding:10px 16px;border-radius:10px;background:#fff;color:#05070d;font-weight:500;transition:.3s"></div>
+
+<style>
+.hud{top:calc(10px + env(safe-area-inset-top))}
+.wrap,.tw{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(40px + env(safe-area-inset-bottom) + var(--nav,0px) + var(--navd,0px))}
+#gbox{bottom:calc(12px + env(safe-area-inset-bottom))}
+#bOpts{bottom:calc(16px + env(safe-area-inset-bottom))}
+#bTimer{top:env(safe-area-inset-top)}
+
+</style>
+<style>
+.hintbar{position:absolute;top:calc(56px + env(safe-area-inset-top));left:10px;right:10px;z-index:3;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.hc{padding:7px 11px;border-radius:10px;background:#ffd34d;color:#1a1300;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.hc.m{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.pill.hb{background:#ffd34d;color:#1a1300;border-color:#ffd34d;font-weight:700}
+.pill.hb:disabled{background:var(--panel);color:var(--dim);border-color:var(--line)}
+.hints{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;margin:0 0 12px}
+.hint{border:1px dashed var(--line);border-radius:14px;padding:10px 12px;min-height:0}
+.hint h4{margin:0;font-size:13px;font-weight:500;color:var(--dim);line-height:1.35}
+.hint.open{border:1px solid #ffd34d;background:rgba(255,211,77,.06)}
+.hint.open h4{color:#ffd34d;margin-bottom:8px}
+.hv{font-size:20px;font-weight:700;line-height:1.15}
+#omap{height:170px;border-radius:10px;overflow:hidden}
+@media(max-width:720px){.hints{grid-template-columns:minmax(0,1fr)}}
+
+
+.clues{position:absolute;top:calc(56px + env(safe-area-inset-top));right:10px;z-index:6;width:min(320px,calc(100% - 20px));padding:12px;border-radius:16px;background:#0c111d;border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.6)}
+.clues p{margin:0 0 8px;font-size:12px;color:var(--dim)}
+.clue{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 12px;margin-bottom:6px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);text-align:left}
+.clue b{font-weight:500}.clue small{color:var(--dim);font-size:12px}
+.clue:disabled{opacity:.45}
+.hc img{display:block;width:96px;height:96px;border-radius:8px;margin-top:6px;object-fit:cover}
+.hc.hot{background:#ff6b4a;color:#fff}
+#camv{position:absolute;inset:0;z-index:1;background:#000;display:grid;place-items:center}
+#camv img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
+.camtag{position:absolute;left:10px;bottom:calc(76px + env(safe-area-inset-bottom));padding:4px 9px;border-radius:8px;background:#ff3b5c;font-size:11px;font-weight:700;letter-spacing:.03em}
+@media(min-width:721px){.camtag{bottom:12px}}
+.art .live{position:absolute;right:12px;top:10px;padding:2px 8px;border-radius:6px;background:#ff3b5c;font-style:normal;font-size:11px;font-weight:700}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pad=n=>String(n).padStart(2,'0');
+const today=(()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())})();
+const st=(k,v)=>{try{return v===undefined?JSON.parse(localStorage.getItem(k)||'null'):localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+let toastT;const toast=m=>{const t=$('toast');t.textContent=m;t.style.transform='translate(-50%,0)';clearTimeout(toastT);toastT=setTimeout(()=>t.style.transform='translate(-50%,-90px)',2400)};
+const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
+const IMG=ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',LBL=ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
+const ATTR='Imagery © Esri, Maxar, Earthstar Geographics';
+const style=(labels,globe)=>({version:8,projection:{type:globe?'globe':'mercator'},sources:{i:{type:'raster',tiles:[IMG],tileSize:256,maxzoom:19,attribution:ATTR},...(labels?{l:{type:'raster',tiles:[LBL],tileSize:256,maxzoom:19}}:{})},layers:[{id:'i',type:'raster',source:'i'},...(labels?[{id:'l',type:'raster',source:'l'}]:[])]});
+function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  let a=h>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const shuffle=(arr,r)=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const hav=(a,b,c,d)=>{const R=6371,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const brg=(a,b,c,d)=>{const r=Math.PI/180,y=Math.sin((d-b)*r)*Math.cos(c*r),x=Math.cos(a*r)*Math.sin(c*r)-Math.sin(a*r)*Math.cos(c*r)*Math.cos((d-b)*r);return(Math.atan2(y,x)/r+360)%360};
+const fmtK=n=>Math.round(n).toLocaleString();
+function show(id){for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);window.scrollTo(0,0);if(window.appNav)appNav.hide(id!=='home'&&id!=='end')}
+const thumb=(lat,lon,z)=>{const n=2**z,r=lat*Math.PI/180;return ESRI+`World_Imagery/MapServer/tile/${z}/${Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)}/${Math.floor((lon+180)/360*n)}`};
+$('art0').style.backgroundImage=`url(${thumb(40.758,-73.9855,14)})`;$('art1').style.backgroundImage=`url(${thumb(29.9792,31.1342,13)})`;$('art3').style.backgroundImage=`url(${camUrl('f3d82b25-6b10-44c7-ae89-30df075a7ac8')})`;$('art2').style.backgroundImage=`url(${thumb(48.8584,2.2945,16)})`;
+
+/* name, lat, lon, zoom, region, fact, landmark? */
+const P=[
+['Eye of the Sahara',21.124,-11.402,10.5,'West Africa','The Richat Structure, a 40 km eroded dome in Mauritania.'],
+['Grand Prismatic Spring',44.5251,-110.8382,16,'North America','Yellowstone hot spring ringed by colorful microbial mats.',1],
+['Palm Jumeirah, Dubai',25.1124,55.139,13,'Middle East','Island built from about 94 million cubic meters of dredged sand.',1],
+['Exuma Cays, Bahamas',24.05,-76.35,10,'Caribbean','White sand and current draw turquoise braids in the shallows.'],
+['Lake Hillier, Australia',-34.0951,123.2028,15,'Oceania','A pink lake colored by salt-loving algae.'],
+['Betsiboka Estuary, Madagascar',-15.85,46.4,10.5,'East Africa','Red sediment bleeding into the sea.'],
+['Lena Delta, Siberia',72.8,126.5,8,'North Asia','Thousands of channels spreading into the Laptev Sea.'],
+['Okavango Delta, Botswana',-19.3,22.9,9.5,'Southern Africa','An inland delta that floods the Kalahari each year.'],
+['Mississippi River meanders',33.4,-91.1,11,'North America','Oxbow lakes left by a river rewriting its course.'],
+['Lake Natron, Tanzania',-2.42,36.05,10,'East Africa','Alkaline lake stained red by microbes.'],
+['Sossusvlei dunes, Namibia',-24.73,15.33,11.5,'Southern Africa','Star dunes over 300 m tall.'],
+['Salar de Uyuni, Bolivia',-20.13,-67.49,9.5,'South America','The largest salt flat on Earth.'],
+['Uluru, Australia',-25.3444,131.0369,13,'Oceania','A sandstone monolith in the outback.',1],
+['Dallol, Ethiopia',14.2417,40.2989,15,'East Africa','Acid hot springs in one of the hottest places on Earth.'],
+['Grand Canyon',36.1069,-112.1129,12.5,'North America','A mile deep, two billion years of rock.',1],
+['Mount Everest',27.9881,86.925,12.5,'South Asia','The roof of the world, 8,849 m.',1],
+['Mount Fuji',35.3606,138.7274,12,'East Asia','Japan\'s near-perfect stratovolcano.',1],
+['Klyuchevskaya Sopka, Kamchatka',56.056,160.642,11.5,'North Asia','Eurasia\'s tallest active volcano.'],
+['Skeiðarársandur, Iceland',63.95,-17.3,10.5,'Europe','Braided glacial rivers off Vatnajökull.'],
+['Center-pivot farms, Kansas',37.97,-100.87,12,'North America','Irrigated circles across the plains.'],
+['Salt ponds, San Francisco Bay',37.48,-122.05,12.5,'North America','Evaporation ponds tinted by algae.'],
+['Rio Tinto mines, Spain',37.7,-6.6,14,'Europe','Rust-red mine waters studied as a Mars analog.'],
+['Pyramids of Giza',29.9792,31.1342,16,'North Africa','4,500-year-old tombs at the edge of Cairo.',1],
+['Central Park, New York',40.7829,-73.9654,15,'North America','A green rectangle in Manhattan\'s grid.',1],
+['Venice',45.4371,12.3326,14,'Europe','118 islands laced with canals.',1],
+['Mont-Saint-Michel',48.6361,-1.5115,15.5,'Europe','A tidal island abbey off Normandy.',1],
+['Hong Kong',22.29,114.17,13,'East Asia','Skyscrapers packed between harbor and peaks.'],
+['Bora Bora',-16.5004,-151.7415,12.5,'Oceania','A volcanic peak in a reef-ringed lagoon.',1],
+['Great Wall at Mutianyu',40.4319,116.5704,17,'East Asia','About 6 m wide. You need full zoom to see it.',1],
+['Taj Mahal',27.1751,78.0421,17,'South Asia','White marble mausoleum in Agra.',1],
+['Colosseum, Rome',41.8902,12.4922,17,'Europe','Rome\'s amphitheater, opened in 80 AD.',1],
+['Eiffel Tower',48.8584,2.2945,17,'Europe','Its shadow gives it away.',1],
+['Burj Khalifa',25.1972,55.2744,16.5,'Middle East','828 m, the tallest building on Earth.',1],
+['Statue of Liberty',40.6892,-74.0445,17.5,'North America','The star-shaped fort is the tell.',1],
+['Golden Gate Bridge',37.8199,-122.4783,15,'North America','2.7 km across the strait.',1],
+['Machu Picchu',-13.1631,-72.545,16.5,'South America','Inca citadel 2,430 m up in the Andes.',1],
+['Angkor Wat',13.4125,103.867,15.5,'Southeast Asia','The largest religious monument on Earth.',1],
+['Stonehenge',51.1789,-1.8262,18,'Europe','5,000-year-old stone circle.',1],
+['Sydney Opera House',-33.8568,151.2153,17,'Oceania','Sail shells on Bennelong Point.',1],
+['Christ the Redeemer',-22.9519,-43.2105,18,'South America','Atop Corcovado above Rio.',1],
+['Chichen Itza',20.6843,-88.5678,17,'North America','El Castillo pyramid in the Yucatan.',1],
+['Nazca hummingbird',-14.6923,-75.1489,17.5,'South America','A 93 m geoglyph about 2,000 years old.',1],
+['Shibuya Crossing, Tokyo',35.6595,139.7005,17,'East Asia','The busiest pedestrian crossing in the world.',1],
+['Arc de Triomphe, Paris',48.8738,2.295,16.5,'Europe','Twelve avenues radiate from the star.',1],
+['Eixample, Barcelona',41.3917,2.1649,15.5,'Europe','Cerdà\'s grid of chamfered octagonal blocks.'],
+['Amsterdam canal ring',52.3676,4.8852,15,'Europe','17th-century concentric canals.'],
+['Copacabana, Rio',-22.9711,-43.1822,15,'South America','The famous wave-pattern promenade.'],
+['Table Mountain, Cape Town',-33.9628,18.4098,13,'Southern Africa','A flat-topped mountain over the city.',1],
+['Marina Bay Sands, Singapore',1.2834,103.8607,16.5,'Southeast Asia','Three towers joined by a sky park.',1],
+['Bandra-Worli Sea Link, Mumbai',19.038,72.8179,15,'South Asia','A cable-stayed bridge over the Arabian Sea.'],
+['Hagia Sophia, Istanbul',41.0086,28.9802,16.5,'Europe','A 1,500-year-old dome on the Bosphorus.',1],
+['Red Square, Moscow',55.7539,37.6208,16.5,'Europe','The Kremlin and St Basil\'s.',1],
+['Forbidden City, Beijing',39.9163,116.3972,15.5,'East Asia','980 buildings inside a moat.',1],
+['Hallgrímskirkja, Reykjavik',64.1417,-21.9266,16.5,'Europe','The church that tops the city.'],
+['Oia, Santorini',36.4618,25.3753,15.5,'Europe','White villages on a caldera rim.',1],
+['Dubrovnik old town',42.641,18.11,16.5,'Europe','Walled city on the Adriatic.'],
+['Zócalo, Mexico City',19.4326,-99.1332,16.5,'North America','One of the largest city squares on Earth.'],
+['The Pentagon',38.8719,-77.0563,16,'North America','Five rings, five sides.',1],
+['Kennedy Space Center LC-39A',28.6082,-80.6041,15.5,'North America','Apollo 11 launched from here.'],
+['Bingham Canyon Mine, Utah',40.523,-112.15,13,'North America','One of the largest open-pit mines on Earth.'],
+['Hoover Dam',36.016,-114.7377,15.5,'North America','221 m of concrete holding back Lake Mead.',1],
+['Niagara Falls',43.0799,-79.0747,15,'North America','The Horseshoe Falls on the US-Canada border.',1],
+['Monument Valley',36.998,-110.0985,13,'North America','Sandstone buttes on Navajo land.'],
+['Iguazu Falls',-25.6953,-54.4367,14,'South America','275 drops on the Argentina-Brazil border.',1],
+['Victoria Falls',-17.9243,25.8572,14,'Southern Africa','The Zambezi plunging into a gorge.',1],
+['Kilimanjaro',-3.0674,37.3556,12,'East Africa','Africa\'s highest peak, 5,895 m.',1],
+['Petra, Jordan',30.3285,35.4444,15,'Middle East','A city carved into rose-red rock.'],
+['Bagan, Myanmar',21.1717,94.8585,14,'Southeast Asia','Thousands of temples across a plain.'],
+['Ha Long Bay, Vietnam',20.9101,107.1839,12,'Southeast Asia','Limestone towers rising from the sea.',1],
+['Pamukkale, Turkey',37.9204,29.1206,15.5,'Europe','White travertine terraces.'],
+['Cappadocia, Turkey',38.6431,34.8289,14,'Europe','Fairy chimneys and cave towns.'],
+['Matterhorn',45.9763,7.6586,13.5,'Europe','The Alps\' pyramid peak.',1],
+['Geirangerfjord, Norway',62.1049,7.0941,13,'Europe','A deep fjord with waterfalls.'],
+['ALMA observatory, Chile',-23.0193,-67.7532,15,'South America','66 radio dishes 5,000 m up in the Atacama.'],
+['Mount St Helens',46.1912,-122.1944,13,'North America','The crater left by the 1980 eruption.',1],
+['Crater Lake, Oregon',42.9446,-122.109,12,'North America','The deepest lake in the US, in a collapsed volcano.'],
+['Meteor Crater, Arizona',35.0274,-111.0225,14,'North America','1.2 km wide, made 50,000 years ago.',1],
+['Hunga Tonga volcano',-20.545,-175.393,13,'Oceania','Site of the January 2022 eruption.']
+];
+const LM=P.filter(p=>p[6]);
+
+/* ======================== WHERE ON EARTH ======================== */
+let W=null,vmap=null,gmap=null,gmk=null;
+const PC=['#5fd4ff','#ff6b4a'];
+const CAMS=[["Midtown","Times Square","f3d82b25-6b10-44c7-ae89-30df075a7ac8",40.758722,-73.98536],["Midtown","Times Square, 7th Ave","bc2fd2da-1d56-46fa-a1ab-8674fac93877",40.756707,-73.986442],["Midtown","Rockefeller Center","62ecb539-5e6c-40ff-a771-ea77153cc4ed",40.757839,-73.979362],["Midtown","5th Ave at 42nd St","f4e822f7-d2a2-4146-851c-04b2fa6d5265",40.753492,-73.980897],["Midtown","Columbus Circle","c880d0c4-db84-44c2-9f00-62f21a83b5d0",40.768532,-73.98209],["Midtown","5th Ave at Central Park","b5a78bda-3ca9-4ad4-bd03-4cee70baba2d",40.764289,-73.973023],["Midtown","Intrepid, West Side","2be7f4d2-3a72-45ba-95ad-b526643ef248",40.764275,-73.998569],["Downtown","World Trade Center","5beee073-18a8-4349-af6b-75eff7a78371",40.712078,-74.010108],["Downtown","Brooklyn Bridge walkway","0f3b6031-fe36-43df-b2c7-6120e0580309",40.709046,-74.000735],["Downtown","Battery Park","7cfc551d-403d-46a8-aa74-89f472b7136b",40.70461,-74.0142],["Downtown","Union Square","d47d2f63-cdc1-4f28-bc4c-e64ac07e4f1d",40.73483,-73.99087],["Downtown","Canal St, Chinatown","b6369867-aa5f-4df3-8af3-dcac2eb0dfc8",40.719655,-74.001842],["Upper East Side","York Ave at 72nd St","d45fb588-de4c-4139-9e27-5b2d4c371b3d",40.76687,-73.9538],["Upper East Side","FDR Drive at 73rd St","5adef8a1-5ad0-4a73-8d87-e1e545ba8cbb",40.766599,-73.950845],["Upper East Side","Park Ave at 72nd St","b062d611-e0e8-40be-a180-c583391276f5",40.77114,-73.963907],["Upper East Side","Queensboro Bridge","975c7dd6-d6d7-4eaa-843d-fbe8eb7a1eb3",40.75906,-73.959466],["Upper West Side","Central Park, 72nd St","3f04a686-f97c-4187-8968-cb09265e08ff",40.770785,-73.978337],["Brooklyn","Cobble Hill, Hicks St","2ade65cd-0d12-4c31-9a65-da75d9d62d4e",40.6846,-74.0009],["Brooklyn","Atlantic Ave at Henry St","821d0c4e-f43f-4968-ad2d-566e40e53df6",40.690718,-73.996235],["Brooklyn","Atlantic Ave at Hicks St","8820f260-11c9-49dd-8839-0ff47707b6f2",40.691006,-73.99784],["Brooklyn","Brooklyn Bridge Park","95f77270-6143-4522-b55e-a3ef8cc48e18",40.691928,-73.999892],["Brooklyn","DUMBO, Old Fulton St","9010e3c3-c888-43d4-9c26-59e9b802dbcb",40.702956,-73.994687],["Brooklyn","Barclays Center","053afe02-e1b3-4bea-9995-787e72c7fff4",40.683572,-73.976083],["Brooklyn","Grand Army Plaza","1c51b3ec-3d29-4025-928d-4e182e7c0bd5",40.672744,-73.968781],["Bridges","Brooklyn Bridge entrance","60fbce69-38fa-42b2-9ae8-41aea66abddf",40.699961,-73.986828],["Bridges","Williamsburg Bridge","a9979a0c-71f2-4f5e-a87c-4d29c1104d5c",40.717805,-73.985691],["Bridges","Verrazzano Bridge","7d06c900-a5e5-49ca-96b9-93a0662a2069",40.606337,-74.031758]];
+const camUrl=id=>`https://webcams.nyctmc.org/api/cameras/${id}/image?t=${Date.now()}`;
+const camRound=c=>[c[1],c[3],c[4],16.5,c[0],'Live NYC DOT traffic camera in '+c[0]+'.',c[2]];
+let camT=null;
+const isCam=()=>W&&W.mode==='cam';
+const scoreFor=km=>Math.round(5000*Math.exp(-km/(isCam()?1.0:1492.7)));
+const dist=km=>km<1?Math.round(km*1000)+' m':fmtK(km)+' km';
+const CMP=['north','northeast','east','southeast','south','southwest','west','northwest'],ARW=['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'];
+function camShow(p){clearInterval(camT);const im=$('camImg');let tries=0;
+  im.onerror=()=>{if(++tries>1)return;const used=new Set(W.rounds.map(r=>r[6]));const alt=CAMS.find(c=>!used.has(c[2]));if(alt){const np=camRound(alt);W.rounds[W.round]=np;camShow(np)}};
+  im.src=camUrl(p[6]);camT=setInterval(()=>{if(document.hidden||W.lock&&!$('reveal').classList.contains('on'))return;const n=new Image();n.onload=()=>{im.src=n.src};n.src=camUrl(W.rounds[W.round][6])},3000)}
+function woeStart(daily,custom,seed=daily?today:newSeed(),mode='woe'){
+  const names=[$('p1').value.trim()||'Player 1',$('p2').value.trim()].filter(Boolean);
+  const r=seeded(mode+seed);
+  const rounds=custom||(mode==='cam'?shuffle(CAMS,r).slice(0,5).map(camRound):shuffle(P,r).slice(0,5));
+  W={mode,daily,seed,custom:!!custom,names,round:0,n:rounds.length,rounds,score:names.map(()=>0),hist:[],turn:0,guess:[],pen:1};
+  show('woe');
+  if(!vmap){
+    vmap=new maplibregl.Map({container:'vmap',style:style(false,false),center:[0,0],zoom:2,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
+    gmap=new maplibregl.Map({container:'gmap',style:style(true,false),center:[10,25],zoom:.6,attributionControl:false,dragRotate:false,renderWorldCopies:true});
+    gmap.on('click',e=>{if(W.lock)return;if(!gmk){const el=document.createElement('div');el.style.cssText='width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px #000';gmk=new maplibregl.Marker({element:el})}
+      gmk.getElement().style.background=PC[W.turn];gmk.setLngLat(e.lngLat).addTo(gmap);W.pin=e.lngLat;$('gGo').disabled=false});
+    gmap.on('load',()=>{gmap.addSource('ln',{type:'geojson',data:{type:'FeatureCollection',features:[]}});gmap.addLayer({id:'ln',type:'line',source:'ln',paint:{'line-color':['get','c'],'line-width':3,'line-dasharray':[2,1.5]}})});
+  }
+  setTimeout(()=>{vmap.resize();gmap.resize();woeRound()},50);
+}
+let ansMk=null,extra=[];
+function woeRound(){
+  const p=W.rounds[W.round];W.turn=0;W.guess=[];W.lock=false;W.pen=1;W.hz=0;W.hc=0;
+  $('reveal').classList.remove('on');$('gbox').classList.remove('rv');hintReset();
+  for(const m of extra)m.remove();extra=[];if(ansMk){ansMk.remove();ansMk=null}
+  if(gmap.getSource('ln'))gmap.getSource('ln').setData({type:'FeatureCollection',features:[]});
+  const cam=isCam();$('camv').hidden=!cam;$('hint').hidden=cam;$('clues').hidden=true;
+  if(cam)camShow(p);else{clearInterval(camT);vmap.setMinZoom(Math.max(2,p[3]-2.5));vmap.jumpTo({center:[p[2],p[1]],zoom:p[3]});prefetchClues(p)}
+  gmap.jumpTo(cam?{center:[-73.975,40.72],zoom:10.3}:{center:[10,25],zoom:.6});
+  $('wRound').innerHTML=W.custom?'<b>Friend\'s challenge</b>':`Round <b>${W.round+1}</b>/${W.n}`;
+  woeTurn();
+}
+function woeTurn(){
+  if(gmk)gmk.remove();W.pin=null;$('gGo').disabled=true;gMini(true);W.try=0;W.first=null;if(ghost){ghost.remove();ghost=null}$('gGo').textContent='Guess';$('gKeep').hidden=true;
+  const n=W.names[W.turn];
+  $('wWho').innerHTML=W.names.length>1?`<span style="color:${PC[W.turn]}">${esc(n)}</span>, your guess`:(mob()?'Open the map to guess':'Tap the map to place your pin');
+  $('wScore').innerHTML=W.names.map((nm,i)=>`<span style="color:${PC[i]}">${esc(nm)}</span> <b>${fmtK(W.score[i])}</b>`).join(' · ');
+  if(W.names.length>1){$('passT').textContent=`${n}'s turn`;$('passS').textContent=W.turn?`Hand the phone to ${n}. ${W.names[0]}'s pin is hidden.`:`Round ${W.round+1} of ${W.n}`;$('pass').classList.add('on')}
+}
+$('passGo').onclick=()=>{$('pass').classList.remove('on');const p=W.rounds[W.round];if(!isCam())vmap.jumpTo({center:[p[2],p[1]],zoom:p[3]})};
+const mob=()=>innerWidth<=720;
+const WX=c=>c===0?'clear':c<=2?'partly cloudy':c===3?'overcast':c<=48?'foggy':c<=57?'drizzling':c<=67?'raining':c<=77?'snowing':c<=82?'showers':c<=86?'snow showers':'thunderstorms';
+const CL=[['elev','Elevation','How high is this spot?'],['time','Local time','What time is it there now?'],['wx','Weather now','Live conditions there'],['night','Night lights','How bright is the area at night?'],['zoom','Zoom out','See more of the surroundings']];
+function prefetchClues(p){
+  const R={};W.cl=R;W.used={};
+  R.wx=fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p[1]}&longitude=${p[2]}&current=temperature_2m,weather_code,is_day&timezone=auto`).then(r=>r.json()).catch(()=>null);
+  R.elev=new Promise(res=>{const z=11,n=2**z,x=(p[2]+180)/360*n,rr=p[1]*Math.PI/180,y=(1-Math.log(Math.tan(rr)+1/Math.cos(rr))/Math.PI)/2*n,im=new Image();im.crossOrigin='anonymous';
+    im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(Math.floor(x%1*256),Math.floor(y%1*256),1,1).data;res(Math.round(d[0]*256+d[1]+d[2]/256-32768))}catch(e){res(null)}};
+    im.onerror=()=>res(null);im.src=`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${Math.floor(x)}/${Math.floor(y)}.png`});
+}
+function nightTile(p){const z=6,n=2**z,x=Math.floor((p[2]+180)/360*n),rr=p[1]*Math.PI/180,y=Math.floor((1-Math.log(Math.tan(rr)+1/Math.cos(rr))/Math.PI)/2*n);return `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/${z}/${y}/${x}.png`}
+function clueList(){$('clueList').innerHTML=CL.map(([k,t,d])=>`<button class="clue" data-k="${k}" ${W.used&&W.used[k]?'disabled':''}><span><b>${t}</b><small>${d}</small></span><small>${W.used&&W.used[k]?'Used':'−10%'}</small></button>`).join('')}
+function hintChips(){const c=[];const u=W.used||{};
+  for(const k of ['elev','time','wx','night','zoom'])if(u[k])c.push(`<span class="hc">${u[k]}</span>`);
+  if(W.first)c.push(`<span class="hc hot">1st guess ${dist(W.first.km)} off · go ${CMP[Math.round(W.first.b/45)%8]} ${ARW[Math.round(W.first.b/45)%8]}</span>`);
+  if(W.pen<1)c.push(`<span class="hc m">Max this round ${fmtK(5000*W.pen)}</span>`);$('hintBar').innerHTML=c.join('')}
+function hintLabel(){const n=Object.keys(W.used||{}).length;$('hint').textContent=n?`Clues · ${n} used`:'Clues';$('hint').disabled=n>=CL.length}
+function hintReset(){W.pen=1;W.used={};hintLabel();hintChips();$('clues').hidden=true;$('hint').setAttribute('aria-expanded','false')}
+$('hint').onclick=e=>{e.stopPropagation();const o=$('clues').hidden;if(o)clueList();$('clues').hidden=!o;$('hint').setAttribute('aria-expanded',String(o))};
+document.addEventListener('click',e=>{if(!e.target.closest('#clues,#hint'))$('clues').hidden=true});
+$('clueList').addEventListener('click',async e=>{const b=e.target.closest('.clue');if(!b||b.disabled)return;const k=b.dataset.k,p=W.rounds[W.round];b.disabled=true;b.lastChild.textContent='…';
+  let txt='';
+  if(k==='zoom'){vmap.setMinZoom(Math.max(1.5,p[3]-6));vmap.easeTo({zoom:p[3]-4,duration:1500});txt='Zoomed out'}
+  else if(k==='night')txt=`Night lights nearby<img src="${nightTile(p)}" alt="Night lights around this spot">`;
+  else if(k==='elev'){const v=await W.cl.elev;txt=v==null?'Elevation unavailable':v<-5?'Below sea level':v<15?'Near sea level':`${fmtK(v)} m above sea level`}
+  else{const j=await W.cl.wx;if(!j||!j.current)txt=k==='time'?'Local time unavailable':'Weather unavailable';
+    else if(k==='time'){const d=new Date(Date.now()+j.utc_offset_seconds*1000);txt='Local time '+d.toLocaleString('en-US',{timeZone:'UTC',weekday:'short',hour:'numeric',minute:'2-digit'})+(j.current.is_day?' · daytime':' · night')}
+    else{const t=j.current.temperature_2m;txt=`${Math.round(t)}°C / ${Math.round(t*9/5+32)}°F, ${WX(j.current.weather_code)}`}}
+  W.used[k]=txt;W.pen=Math.max(.5,1-.1*Object.keys(W.used).length);clueList();hintLabel();hintChips()});
+function gSize(){const g=$('gbox');if(mob()){$('gBig').textContent=g.classList.contains('mini')?'Open map':'Hide map'}else $('gBig').textContent=g.classList.contains('big')?'Shrink':'Expand';setTimeout(()=>gmap.resize(),320)}
+function gMini(on){$('gbox').classList.toggle('mini',on&&mob());gSize()}
+$('gBig').onclick=()=>{const g=$('gbox');if(mob())g.classList.toggle('mini');else g.classList.toggle('big');gSize()};
+let ghost=null;
+function commit(pin,first){const p=W.rounds[W.round];const km=hav(pin.lat,pin.lng,p[1],p[2]),pts=Math.round(scoreFor(km)*W.pen);
+  W.guess.push({lat:pin.lat,lng:pin.lng,km,pts,first:first?first.km:null});
+  if(ghost){ghost.remove();ghost=null}$('gKeep').hidden=true;$('gGo').textContent='Guess';
+  const p2=W.rounds[W.round];
+  if(W.turn<W.names.length-1){W.turn++;hintReset();if(!isCam())vmap.setMinZoom(Math.max(2,p2[3]-2.5));woeTurn();return}
+  woeReveal()}
+$('gKeep').onclick=()=>{if(W.first)commit(W.first,null)};
+$('gGo').onclick=()=>{
+  if(!W.pin)return;const p=W.rounds[W.round];
+  if(!W.try){const km=hav(W.pin.lat,W.pin.lng,p[1],p[2]);
+    if(scoreFor(km)>=4900){commit(W.pin,null);return}
+    W.first={lat:W.pin.lat,lng:W.pin.lng,km,b:brg(W.pin.lat,W.pin.lng,p[1],p[2])};W.try=1;
+    const el=document.createElement('div');el.style.cssText=`width:14px;height:14px;border-radius:50%;background:${PC[W.turn]};opacity:.45;border:2px dashed #fff`;
+    ghost=new maplibregl.Marker({element:el}).setLngLat([W.pin.lng,W.pin.lat]).addTo(gmap);if(gmk)gmk.remove();W.pin=null;
+    $('gGo').disabled=true;$('gGo').textContent='Final guess';$('gKeep').hidden=false;
+    $('wWho').innerHTML=`<b>${dist(km)}</b> off · head ${CMP[Math.round(W.first.b/45)%8]} ${ARW[Math.round(W.first.b/45)%8]}`;
+    hintChips();toast(`${dist(km)} off. Head ${CMP[Math.round(W.first.b/45)%8]} and try once more.`);return}
+  commit(W.pin,W.first);
+};
+// Resolve custom challenges only after the guess, never while playing.
+async function resolveFriendSpot(p,session){
+  const current=()=>W===session&&W.lock&&W.rounds[W.round]===p;
+  const coords=Math.abs(p[1]).toFixed(3)+'° '+(p[1]<0?'S':'N')+', '+Math.abs(p[2]).toFixed(3)+'° '+(p[2]<0?'W':'E');
+  const known=P.find(k=>hav(p[1],p[2],k[1],k[2])<1);
+  function apply(name,description,region=''){
+    p[0]=name;p[5]=description;p[4]=region;
+    if(current()){$('rT').textContent=name;$('rD').textContent=description;$('rC').textContent=region}
+  }
+  if(known){apply(known[0],known[5],known[4]);return}
+  apply('Location · '+coords,'Explore the exact coordinates on the globe. Looking up nearby places…');
+  const get=async url=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),6500);try{const res=await fetch(url,{signal:controller.signal});if(!res.ok)throw Error('Lookup unavailable');return await res.json()}finally{clearTimeout(timer)}};
+  try{
+    const geo=await get('https://en.wikipedia.org/w/api.php?'+new URLSearchParams({action:'query',generator:'geosearch',ggscoord:p[1]+'|'+p[2],ggsradius:'10000',ggslimit:'5',prop:'coordinates|extracts',exintro:'1',explaintext:'1',exsentences:'2',format:'json',origin:'*'}));
+    const pages=Object.values(geo.query?.pages||{}).filter(x=>x.coordinates?.[0]&&x.extract).map(x=>({...x,km:hav(p[1],p[2],x.coordinates[0].lat,x.coordinates[0].lon)})).sort((a,b)=>a.km-b.km);
+    if(pages.length){const a=pages[0];apply((a.km<0.15?'':'Near ')+a.title,a.extract.slice(0,650)+' (Wikipedia; '+(a.km<0.15?'within 150 m':a.km.toFixed(1)+' km away')+'.)');return}
+  }catch{}
+  apply('Location · '+coords,'No nearby landmark information was available. Explore the exact location on the globe.');
+}
+function woeReveal(){
+  const p=W.rounds[W.round];W.lock=true;if(gmk)gmk.remove();
+  const el=document.createElement('div');el.textContent='★';el.style.cssText='font-size:30px;color:#ffd34d;text-shadow:0 0 6px #000,0 0 12px #000;line-height:1';
+  ansMk=new maplibregl.Marker({element:el}).setLngLat([p[2],p[1]]).addTo(gmap);
+  const b=new maplibregl.LngLatBounds([p[2],p[1]],[p[2],p[1]]);const feats=[];
+  W.guess.forEach((g,i)=>{W.score[i]+=g.pts;const d=document.createElement('div');d.style.cssText=`width:16px;height:16px;border-radius:50%;background:${PC[i]};border:3px solid #fff`;extra.push(new maplibregl.Marker({element:d}).setLngLat([g.lng,g.lat]).addTo(gmap));b.extend([g.lng,g.lat]);
+    feats.push({type:'Feature',properties:{c:PC[i]},geometry:{type:'LineString',coordinates:[[g.lng,g.lat],[p[2],p[1]]]}})});
+  if(gmap.getSource('ln'))gmap.getSource('ln').setData({type:'FeatureCollection',features:feats});
+  if(mob()){$('gbox').classList.remove('mini');$('gbox').classList.add('rv');$('gBig').textContent='Hide map'}else $('gbox').classList.add('big');setTimeout(()=>{gmap.resize();gmap.fitBounds(b,{padding:60,maxZoom:isCam()?15:6,duration:1200})},300);
+  W.hist.push({p,g:W.guess.slice()});
+  $('rC').textContent=p[4];$('rT').textContent=p[0];$('rD').textContent=p[5];
+  $('rRes').innerHTML=W.guess.map((g,i)=>`<div style="--c:${PC[i]}"><span>${esc(W.names[i])} · ${g.first!=null?dist(g.first)+' → ':''}${dist(g.km)}</span><b>+${fmtK(g.pts)}</b></div><div class="bar" style="--c:${PC[i]};padding:0;background:rgba(255,255,255,.1)"><i style="width:${g.pts/50}%"></i></div>`).join('');
+  $('explore').href='./#v='+[p[1],p[2],p[3],0,0].join(',')+'&b=esri';$('rNext').textContent=W.round<W.n-1?'Next round':'See results';$('hintBar').innerHTML='';
+  $('reveal').classList.add('on');
+  if(W.custom)resolveFriendSpot(p,W);
+  $('wScore').innerHTML=W.names.map((nm,i)=>`<span style="color:${PC[i]}">${esc(nm)}</span> <b>${fmtK(W.score[i])}</b>`).join(' · ');
+  if(!isCam()){vmap.setMinZoom(1);vmap.easeTo({zoom:p[3]-1,duration:1200})}
+}
+$('rNext').onclick=()=>{$('gbox').classList.remove('big','rv');if(W.round<W.n-1){W.round++;setTimeout(()=>{gmap.resize();woeRound()},280)}else woeEnd()};
+$('wQuit').onclick=()=>{clearInterval(camT);$('pass').classList.remove('on');show('home');stats()};
+const sq=pts=>pts>=4500?'🟩':pts>=2500?'🟨':pts>=800?'🟧':'🟥';
+function woeEnd(){
+  const best=Math.max(...W.score),solo=W.names.length===1;
+  clearInterval(camT);const GN=isCam()?'NYC Cam Guess':'Where on Earth?';
+  if(solo&&!W.custom){const k=isCam()?'cam-stats':'woe-stats',s=st(k)||{best:0,played:0,daily:{}};s.played++;s.best=Math.max(s.best,W.score[0]);if(W.daily)s.daily[today]=W.score[0];st(k,s)}
+  const share=`Earth Imager · ${GN}${W.daily?' '+today:''}\n`+W.names.map((n,i)=>`${W.names.length>1?n+': ':''}${fmtK(W.score[i])}/${fmtK(W.n*5000)} ${W.hist.map(h=>sq(h.g[i].pts)).join('')}`).join('\n');
+  const win=solo?'':W.score[0]===W.score[1]?'Dead heat':`${esc(W.names[W.score.indexOf(best)])} wins`;
+  $('endIn').innerHTML=`<p class="muted">${GN}${W.daily?' · Daily '+today:' · Practice'}</p><h2>${solo?rank(W.score[0]/W.n*5):win}</h2>
+   <div class="win">${W.names.map((n,i)=>`<div><span class="muted" style="color:${PC[i]}">${esc(n)}</span><div class="big">${fmtK(W.score[i])}</div><span class="muted">of ${fmtK(W.n*5000)}</span></div>`).join('')}</div>
+   <table class="tbl"><tr><th>Place</th>${W.names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr>${W.hist.map(h=>`<tr><td>${esc(h.p[0])}</td>${h.g.map(g=>`<td>${sq(g.pts)} ${fmtK(g.pts)} <span class="muted">· ${dist(g.km)}</span></td>`).join('')}</tr>`).join('')}</table>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" id="eShare">Share result</button><button class="btn pri" id="eAgain">Play practice round</button><button class="btn" id="eHome">Home</button></div>`;
+  show('end');
+  $('eShare').onclick=()=>send(GN,share,W.custom?'c='+btoa(JSON.stringify(W.rounds[0].slice(1,4))):'woe/'+W.seed);$('eAgain').onclick=()=>woeStart(false,null,undefined,W.mode);$('eHome').onclick=()=>{show('home');stats()};
+}
+const rank=s=>s>=22000?'Orbital genius':s>=17000?'Seasoned navigator':s>=11000?'Solid explorer':s>=6000?'Getting your bearings':'Lost in space';
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied. Paste it to your opponent.')}catch(e){prompt('Copy your result',t)}}
+
+/* ======================== LANDMARK BLITZ ======================== */
+let loadTimer,roundToken=0;
+let B=null,bmap=null,bTick=null;
+function blStart(daily,seed=daily?today:newSeed()){
+  const r=seeded('bl'+seed);
+  B={daily,seed,r,round:0,set:shuffle(LM,r).slice(0,10),score:0,streak:0,best:0,right:0,hist:[]};
+  show('bl');
+  if(!bmap)bmap=new maplibregl.Map({container:'bmap',style:style(false,false),center:[0,0],zoom:3,interactive:false,attributionControl:{compact:true}});
+  const game=B;setTimeout(()=>{if(B===game&&!B.lock){bmap.resize();blRound()}},50);
+}
+function blRound(){
+  const p=B.set[B.round];B.lock=false;$('bFlash').classList.remove('on');
+  const others=shuffle(LM.filter(x=>x!==p),B.r).slice(0,3);
+  const opts=shuffle([p,...others],B.r);
+  $('bOpts').innerHTML=opts.map(o=>`<button data-n="${esc(o[0])}">${esc(o[0])}</button>`).join('');
+  $('bRound').innerHTML=`Round <b>${B.round+1}</b>/10`;$('bScore').innerHTML=`Score <b>${fmtK(B.score)}</b>`;
+  $('bStreak').innerHTML=`Streak <b>${B.streak}</b>${mult()>1?' · x'+mult():''}`;
+  bmap.jumpTo({center:[p[2],p[1]],zoom:Math.min(p[3]+1.5,19),bearing:0});
+  const token=++roundToken;
+  B.lock=true;$('bTimer').style.width='100%';$('bRound').textContent='Loading…';
+  $('bOpts').inert=true;
+  clearTimeout(loadTimer);
+  loadTimer=setTimeout(()=>{if(token===roundToken)$('bRound').textContent='Slow imagery…'},6000);
+  let started=false;const go=setTimeout(()=>start(),12000);
+  const start=()=>{
+  if(started||token!==roundToken)return;started=true;clearTimeout(go);
+  clearTimeout(loadTimer);B.lock=false;$('bOpts').inert=false;
+  $('bRound').textContent='Round '+(B.round+1)+'/10';
+  const T=15000,t0=performance.now();B.t0=t0;
+  bmap.easeTo({zoom:p[3]-3.5,duration:T,easing:n=>n});
+  cancelAnimationFrame(bTick);
+  const tick=()=>{const left=Math.max(0,1-(performance.now()-t0)/T);$('bTimer').style.width=(left*100)+'%';if(B.lock)return;if(left<=0){blAnswer(null);return}bTick=requestAnimationFrame(tick)};tick();};
+  bmap.once('idle',start);
+}
+const mult=()=>B.streak>=5?2:B.streak>=3?1.5:1;
+$('bOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!B.lock)blAnswer(b)});
+function blAnswer(btn){
+  B.lock=true;cancelAnimationFrame(bTick);bmap.stop();
+  const p=B.set[B.round],left=Math.max(0,1-(performance.now()-B.t0)/15000),ok=btn&&btn.dataset.n===p[0];
+  for(const b of $('bOpts').children){if(b.dataset.n===p[0])b.classList.add('ok');else if(b===btn)b.classList.add('no')}
+  let pts=0;if(ok){B.streak++;B.right++;pts=Math.round((100+900*left)*mult());B.score+=pts;B.best=Math.max(B.best,B.streak)}else B.streak=0;
+  B.hist.push({p,ok,pts});$('bScore').innerHTML=`Score <b>${fmtK(B.score)}</b>`;$('bStreak').innerHTML=`Streak <b>${B.streak}</b>`;
+  $('bfT').textContent=ok?`+${pts}`:btn?'Not quite':'Time\'s up';$('bfD').textContent=p[0]+'. '+p[5];$('bFlash').classList.add('on');
+  bmap.easeTo({zoom:p[3]-1,duration:1500});
+  const token=roundToken;setTimeout(()=>{if(token!==roundToken)return;if(B.round<9){B.round++;blRound()}else blEnd()},2600);
+}
+function blEnd(){
+  const s=st('bl-stats')||{best:0,played:0};s.played++;s.best=Math.max(s.best,B.score);st('bl-stats',s);
+  const share=`Earth Imager · Landmark Blitz${B.daily?' '+today:''}\n${fmtK(B.score)} pts · ${B.right}/10 · best streak ${B.best}\n${B.hist.map(h=>h.ok?'🟩':'🟥').join('')}`;
+  $('endIn').innerHTML=`<p class="muted">Landmark Blitz${B.daily?' · Daily '+today:' · Practice'}</p><h2>${B.right>=9?'Eagle eye':B.right>=7?'Sharp spotter':B.right>=4?'Decent from orbit':'Needs more altitude'}</h2>
+   <div class="win"><div><span class="muted">Score</span><div class="big">${fmtK(B.score)}</div></div><div><span class="muted">Correct</span><div class="big">${B.right}/10</div></div><div><span class="muted">Best streak</span><div class="big">${B.best}</div></div></div>
+   <table class="tbl"><tr><th>Landmark</th><th>Result</th></tr>${B.hist.map(h=>`<tr><td>${esc(h.p[0])}</td><td>${h.ok?'🟩 +'+h.pts:'🟥'}</td></tr>`).join('')}</table>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" id="eShare">Share result</button><button class="btn pri" id="eAgain">Practice again</button><button class="btn" id="eHome">Home</button></div>`;
+  show('end');$('eShare').onclick=()=>send('Landmark Blitz',share,'bl/'+B.seed);$('eAgain').onclick=()=>blStart(false);$('eHome').onclick=()=>{show('home');stats()};
+}
+$('bQuit').onclick=()=>{roundToken++;clearTimeout(loadTimer);bmap?.stop();if(B){B.lock=true;cancelAnimationFrame(bTick)}show('home');stats()};
+
+/* ======================== TRADLE FROM ORBIT ======================== */
+const CONT={Africa:'af',Asia:'as',Europe:'eu','North America':'na','South America':'sa',Oceania:'oc'};
+const SEC=['#f2b134','#e4572e','#76b041','#2a9d8f','#e9c46a','#8d6e63','#b39ddb','#ff8fab','#a1887f','#90a4ae','#4fc3f7','#ce93d8','#bcaaa4','#9575cd','#ffd54f','#78909c','#4db6ac','#ff7043','#81c784','#64b5f6','#f06292','#aed581'];
+let CTR=null,T=null,omap=null,fmap=null;
+async function countries(){
+  if(CTR)return CTR;
+  const j=await (await fetch('https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_110m_admin_0_countries.geojson')).json();
+  CTR=j.features.map(f=>{const q=f.properties,a3=(q.ISO_A3&&q.ISO_A3!=='-99'?q.ISO_A3:q.ADM0_A3);return {n:q.NAME,a3,a2:(q.ISO_A2_EH&&q.ISO_A2_EH!=='-99'?q.ISO_A2_EH:q.ISO_A2),cont:q.CONTINENT,reg:q.SUBREGION,lat:q.LABEL_Y,lon:q.LABEL_X,pop:q.POP_EST,f}}).filter(c=>CONT[c.cont]&&c.a3&&c.a3.length===3).sort((a,b)=>a.n<b.n?-1:1);
+  return CTR;
+}
+async function oec(c,year){
+  for(const y of year?[year]:[2024,2023]){
+    try{const j=await (await fetch(`https://api-v2.oec.world/tesseract/data.jsonrecords?cube=trade_i_baci_a_92&drilldowns=Section,HS4&measures=Trade+Value&include=Exporter+Country:${CONT[c.cont]}${c.a3.toLowerCase()};Year:${y}`)).json();
+      if(j.data&&j.data.length>20)return {y,d:j.data}}catch(e){}
+  }
+  return null;
+}
+let tradeRun=0;
+async function traStart(daily,seed=daily?today:newSeed(),help=false,exact=null){
+  const run=++tradeRun;
+  $('tra').scrollTop=0;
+  $('key').open=false;show('tra');$('tm').innerHTML='<div class="ld">Loading real trade data…</div>';$('tG').innerHTML='';$('tDone').classList.remove('on');$('tLeg').innerHTML='';
+  $('omap').hidden=true;$('h2').textContent='';T=null;hintText(0);
+  $('tTag').textContent=daily?'Daily · '+today:help?'Assisted':'Practice';$('tIn').value='';$('tIn').disabled=true;$('tGo').disabled=true;
+  try{await countries()}catch(e){$('tm').innerHTML='<div class="ld">Could not load country data.</div>';return}
+  if(run!==tradeRun)return;const pool=CTR.filter(c=>c.pop>2e6);
+  const r=seeded('tra'+seed);// A friend invite always resolves to one exporter, even if OEC is slow.
+  const invitePool='JPN BRA CAN MEX IND USA CHN AUS DEU ITA ESP KOR GBR FRA NLD TUR ARG THA IDN SWE POL CHE ZAF CHL NZL NOR BEL AUT PRT DNK'.split(' ');
+  const code=invitePool[Math.floor(seeded('assisted'+seed)()*invitePool.length)];
+  const order=exact?[CTR[exact.index]].filter(Boolean):help?pool.filter(c=>c.a3===code):shuffle(pool,r);
+  let ans=null,data=null;
+  for(const c of order.slice(0,8)){data=await oec(c,exact?.year);if(run!==tradeRun)return;if(data){ans=c;break}}
+  if(!ans){$('tm').innerHTML='<div class="ld">Trade data unavailable.<button class="btn">Retry this country</button></div>';$('tm').querySelector('button').onclick=()=>traStart(daily,seed,help,exact);return}
+  const saved=daily?(st('tra-day')||{})[today]:null;
+  T={daily,seed,help,ans,data,g:[],over:false};
+  treemap(data);$('tIn').disabled=false;$('tGo').disabled=false;
+  T.quiet=true;if(saved&&saved.g){for(const n of saved.g)guess(n,true)}
+  rows();T.quiet=false;if(!T.over&&!mob())$('tIn').focus({preventScroll:true});
+}
+function treemap({y,d}){
+  const tot=d.reduce((a,b)=>a+b['Trade Value'],0);
+  let items=d.map(x=>({n:x.HS4,s:x.Section,si:x['Section ID'],v:x['Trade Value']})).sort((a,b)=>b.v-a.v);
+  const big=items.filter(i=>i.v/tot>=.006),small=items.filter(i=>i.v/tot<.006),agg={};
+  for(const i of small){agg[i.s]=agg[i.s]||{n:'Other '+i.s.toLowerCase(),s:i.s,si:i.si,v:0};agg[i.s].v+=i.v}
+  items=[...big,...Object.values(agg).filter(a=>a.v/tot>=.002)].sort((a,b)=>b.v-a.v);
+  const L=squarify(items,0,0,1000,600);
+  $('tm').innerHTML=L.map(i=>{const pc=i.v/tot*100,w=i.w/10,h=i.h/6,lab=i.w>(mob()?150:85)&&i.h>(mob()?84:52);return `<div style="left:${i.x/10}%;top:${i.y/6}%;width:${w}%;height:${h}%;background:${SEC[(i.si-1)%SEC.length]}" title="${esc(i.n)} ${pc.toFixed(1)}%">${lab?`<b>${pc.toFixed(1)}%</b>${esc(i.n)}`:''}</div>`}).join('');
+  const secs=[...new Map(items.map(i=>[i.si,i.s])).entries()].sort((a,b)=>a[0]-b[0]);
+  $('tLeg').innerHTML=secs.map(([si,s])=>`<span><i style="background:${SEC[(si-1)%SEC.length]}"></i>${esc(s)}</span>`).join('');
+  $('tQ').innerHTML=`Which country exported <b>$${tot>=1e12?(tot/1e12).toFixed(2)+' trillion':tot>=1e9?(tot/1e9).toFixed(1)+' billion':(tot/1e6).toFixed(0)+' million'}</b> of goods in ${y}, in this mix?`;
+}
+function squarify(items,x,y,w,h){
+  const out=[],tot=items.reduce((a,b)=>a+b.v,0),k=w*h/tot;let rest=items.map(i=>({...i,a:i.v*k}));
+  while(rest.length){
+    const sh=Math.min(w,h);let row=[],best=Infinity;
+    while(rest.length){const r=[...row,rest[0]],s=r.reduce((a,b)=>a+b.a,0),mx=Math.max(...r.map(i=>i.a)),mn=Math.min(...r.map(i=>i.a)),wr=Math.max(sh*sh*mx/(s*s),s*s/(sh*sh*mn));
+      if(!row.length||wr<=best){row=r;best=wr;rest.shift()}else break}
+    const s=row.reduce((a,b)=>a+b.a,0);
+    if(w>=h){const rw=s/h;let yy=y;for(const i of row){const ih=i.a/rw;out.push({...i,x,y:yy,w:rw,h:ih});yy+=ih}x+=rw;w-=rw}
+    else{const rh=s/w;let xx=x;for(const i of row){const iw=i.a/rh;out.push({...i,x:xx,y,w:iw,h:rh});xx+=iw}y+=rh;h-=rh}
+  }
+  return out;
+}
+const ALIAS={usa:'United States of America',us:'United States of America','united states':'United States of America',america:'United States of America',uk:'United Kingdom',britain:'United Kingdom','great britain':'United Kingdom',england:'United Kingdom',uae:'United Arab Emirates',drc:'Dem. Rep. Congo','south korea':'South Korea',korea:'South Korea','czech republic':'Czechia','ivory coast':"Côte d'Ivoire",russia:'Russia',holland:'Netherlands'};
+function find(n){const q=n.trim().toLowerCase();const a=ALIAS[q];return CTR.find(c=>c.n.toLowerCase()===(a||q).toLowerCase())||CTR.find(c=>c.n.toLowerCase().startsWith(q)&&q.length>3)}
+function guess(n,quiet){
+  if(!T||T.over)return;const c=find(n);
+  if(!c){if(!quiet)toast('Pick a country from the list');return}
+  if(T.g.some(x=>x.c===c)){if(!quiet)toast('Already guessed');return}
+  const a=T.ans,km=c===a?0:hav(c.lat,c.lon,a.lat,a.lon),b=brg(c.lat,c.lon,a.lat,a.lon),px=Math.max(0,Math.round(100-km/20037*100));
+  T.g.push({c,km,b,px});
+  if(c===a||T.g.length>=6)T.over=true;
+  if(T.daily){const all=st('tra-day')||{};all[today]={g:T.g.map(x=>x.c.n),won:c===a,over:T.over};st('tra-day',all)}
+  if(!quiet)rows();
+}
+function hintText(miss){const lock=(n,need,lab)=>n>=need||(T&&T.over)?lab:`🔒 ${lab} · unlocks after ${need} misses (${Math.max(0,need-n)} to go)`;
+  $('h1T').textContent=T?.help?'Satellite clue · unlocked':lock(miss,2,'View from orbit');$('h2T').textContent=lock(miss,4,'Region');
+  $('hO').classList.toggle('open',T?.help||miss>=2||!!(T&&T.over));$('hR').classList.toggle('open',miss>=4||!!(T&&T.over))}
+const arrow=b=>['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'][Math.round(b/45)%8];
+function rows(){
+  const html=[];for(let i=0;i<6;i++){const g=T.g[i];
+    html.push(g?`<div class="gr"><span class="${g.km===0?'w':''}">${flag(g.c.a2)} ${esc(g.c.n)}</span><span>${g.km===0?'🎯':fmtK(g.km)+' km'}</span><span>${g.km===0?'🎉':arrow(g.b)}</span><span>${g.px}%</span></div>`:'<div class="gr em"><span>.</span><span>0000 km</span><span>⬆️</span><span>00%</span></div>')}
+  $('tG').innerHTML=html.join('');
+  const miss=T.g.filter(g=>g.km>0).length;
+  if(T?.help||miss>=2||T.over)orbitHint();
+  hintText(miss);
+  if(miss>=4||T.over){if(!$('h2').textContent&&!T.over&&!T.quiet)toast('Hint unlocked: region');$('h2').textContent=T.ans.reg}
+  if(T.over)traEnd();
+}
+function orbitHint(){
+  if(!$('omap').hidden)return;$('omap').hidden=false;if(!T.over&&!T.quiet)toast('Hint unlocked: view from orbit');
+  const a=T.ans;
+  if(!omap)omap=new maplibregl.Map({container:'omap',style:style(false,false),center:[a.lon,a.lat],zoom:4.6,interactive:false,attributionControl:false});
+  else{omap.resize();omap.jumpTo({center:[a.lon,a.lat],zoom:4.6})}
+}
+function traEnd(){
+  const a=T.ans,won=T.g.some(g=>g.km===0);$('tIn').disabled=true;$('tGo').disabled=true;
+  $('dS').textContent=won?`Solved in ${T.g.length}/6`:'Out of guesses';$('dT').textContent=a.n;$('tDone').classList.add('on');
+  $('dGlobe').href=`./#v=${a.lat.toFixed(3)},${a.lon.toFixed(3)},4.5,0,0&b=esri&o=labels`;
+  if(!fmap){fmap=new maplibregl.Map({container:'fmap',style:style(false,true),center:[a.lon,a.lat],zoom:1.5,attributionControl:{compact:true}});fmap.on('load',()=>outline(a))}
+  else outline(a);
+  if(T.daily&&!T.counted){T.counted=1;const s=st('tra-stats')||{played:0,won:0,streak:0,last:null};
+    if(!s.days||!s.days.includes(today)){s.days=[...(s.days||[]),today];s.played++;if(won){s.won++;const y=new Date();y.setDate(y.getDate()-1);const ys=y.getFullYear()+'-'+pad(y.getMonth()+1)+'-'+pad(y.getDate());s.streak=s.last===ys?s.streak+1:1;s.last=today}else s.streak=0;st('tra-stats',s)}}
+  T.share=`Tradle from Orbit${T.daily?' '+today:''} ${won?T.g.length:'X'}/6\n`+T.g.map(g=>{const f=Math.round(g.px/20);return '🟩'.repeat(f)+(g.px%20>=10&&f<5?'🟨':'')+'⬜'.repeat(Math.max(0,5-f-(g.px%20>=10&&f<5?1:0)))+' '+(g.km===0?'🎉':arrow(g.b))}).join('\n');
+}
+function outline(a){
+  const src={type:'FeatureCollection',features:[a.f]};
+  if(fmap.getSource('c'))fmap.getSource('c').setData(src);
+  else{fmap.addSource('c',{type:'geojson',data:src});fmap.addLayer({id:'cf',type:'fill',source:'c',paint:{'fill-color':'#ffd34d','fill-opacity':.18}});fmap.addLayer({id:'cl',type:'line',source:'c',paint:{'line-color':'#ffd34d','line-width':2.5}})}
+  fmap.resize();fmap.flyTo({center:[a.lon,a.lat],zoom:3.2,duration:3500});
+}
+const norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z ]/g,'').trim();
+const flag=a2=>a2&&/^[A-Z]{2}$/.test(a2)?String.fromCodePoint(...[...a2].map(c=>127397+c.charCodeAt(0))):'🌐';
+let sugL=[],sugI=0;
+function suggest(){
+  const q=norm($('tIn').value);const box=$('tSug');
+  if(!q||!CTR){box.classList.remove('on');$('tIn').setAttribute('aria-expanded','false');sugL=[];return}
+  const used=new Set((T&&T.g||[]).map(g=>g.c));
+  const al=Object.entries(ALIAS).filter(([k])=>k.startsWith(q)).map(([,v])=>v);
+  const sc=c=>{const n=norm(c.n);return al.includes(c.n)?0:n.startsWith(q)?1:n.split(' ').some(w=>w.startsWith(q))?2:n.includes(q)?3:9};
+  sugL=CTR.filter(c=>!used.has(c)).map(c=>[c,sc(c)]).filter(x=>x[1]<9).sort((a,b)=>a[1]-b[1]||(a[0].n<b[0].n?-1:1)).slice(0,6).map(x=>x[0]);sugI=0;
+  box.innerHTML=sugL.length?sugL.map((c,i)=>{const n=esc(c.n),k=norm(c.n).indexOf(q);const hl=k===0&&c.n.length>=q.length?`<mark>${esc(c.n.slice(0,q.length))}</mark>${esc(c.n.slice(q.length))}`:n;
+    return `<button type="button" role="option" data-i="${i}" class="${i===0?'hl':''}"><span class="f">${flag(c.a2)}</span><span class="n">${hl}</span></button>`}).join(''):'<div class="none">No country matches</div>';
+  box.classList.add('on');$('tIn').setAttribute('aria-expanded','true');
+}
+function pickSug(i){const c=sugL[i];if(!c)return;guess(c.n);$('tIn').value='';suggest();if(T&&!T.over)$('tIn').focus()}
+$('tIn').addEventListener('input',suggest);
+$('tIn').addEventListener('focus',()=>{suggest();if(innerWidth<=720)setTimeout(()=>$('tIn').scrollIntoView({block:'start',behavior:'smooth'}),250)});
+$('tIn').addEventListener('keydown',e=>{if(!sugL.length)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sugI=(sugI+(e.key==='ArrowDown'?1:-1)+sugL.length)%sugL.length;[...$('tSug').children].forEach((b,i)=>b.classList.toggle('hl',i===sugI))}if(e.key==='Escape'){$('tSug').classList.remove('on')}});
+$('tSug').addEventListener('pointerdown',e=>e.preventDefault());
+$('tSug').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)pickSug(+b.dataset.i)});
+document.addEventListener('click',e=>{if(!e.target.closest('.tform'))$('tSug').classList.remove('on')});
+$('tForm').addEventListener('submit',e=>{e.preventDefault();if(sugL.length)pickSug(sugI);else if($('tIn').value.trim()){guess($('tIn').value);$('tIn').value='';suggest()}});
+$('dShare').onclick=()=>send('Tradle from Orbit',T.share,'tra/'+T.seed+'/'+Number(T.help)+'/'+CTR.indexOf(T.ans)+'/'+T.data.y);$('dAgain').onclick=()=>traStart(false);$('tQuit').onclick=()=>{tradeRun++;show('home');stats()};
+
+/* ======================== HOME ======================== */
+function stats(){
+  const w=st('woe-stats'),t=st('tra-stats'),b=st('bl-stats');
+  $('st0').textContent=w?`Best ${fmtK(w.best)} · ${w.played} played${w.daily&&w.daily[today]?' · today '+fmtK(w.daily[today]):''}`:'Daily set resets at midnight.';
+  $('st1').textContent=t?`Streak ${t.streak} · won ${t.won}/${t.played}`:'New country every day.';
+  $('st2').textContent=b?`Best ${fmtK(b.best)} · ${b.played} played`:'15 seconds per landmark.';
+  const cs=st('cam-stats');$('st3').textContent=cs?`Best ${fmtK(cs.best)} · ${cs.played} played${cs.daily&&cs.daily[today]?' · today '+fmtK(cs.daily[today]):''}`:'Live feeds, different every time.';
+  try{const n=JSON.parse(localStorage.getItem('play-names')||'[]');if(n[0]&&!$('p1').value)$('p1').value=n[0];if(n[1]&&!$('p2').value)$('p2').value=n[1]}catch(e){}
+}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
+  try{localStorage.setItem('play-names',JSON.stringify([$('p1').value.trim(),$('p2').value.trim()]))}catch(e){}
+  const d=b.dataset.d==='1';b.dataset.go==='cam'?woeStart(d,null,d?today:newSeed(),'cam'):({woe:woeStart,tra:traStart,bl:blStart})[b.dataset.go](d)});
+const newSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
+const gameNames={woe:'Where on Earth?',tra:'Tradle from Orbit',bl:'Landmark Blitz'};
+const link=hash=>location.origin+location.pathname+'#'+hash;
+async function send(title,text,hash){
+ const url=link(hash);
+ if(navigator.share)try{await navigator.share({title,text,url});return}catch(e){if(e.name==='AbortError')return}
+ await copy(text+'\n'+url);
+}
+function invitation(game,hash,received=false){
+ const title=gameNames[game],assisted=hash.split('/')[2]==='1';
+ const text=game==='bl'?'Practice Landmark Blitz with me. Same 10 landmarks, 15 seconds each. Can you beat my score?':game==='tra'?(assisted?'Try Tradle with satellite help. See the country from orbit from the first guess. You get six tries.':'Guess the same country from its exports. Two misses unlock your satellite clue.'):'Five satellite views, five pins. Who can get closer?';
+ const pic=$('art'+({woe:0,tra:1,bl:2})[game]);
+ document.querySelector('.invitePic').style.backgroundImage=pic.style.backgroundImage;
+ $('iTitle').textContent=title;$('iText').textContent=text;
+ $('iTag').textContent=received?'Friend challenge':'Practice together';
+ $('sendInvite').textContent=received?'Start challenge':'Share challenge';
+ $('startInvite').textContent=received?'Share':'Play this set';
+ $('linkInvite').textContent='Copy link';
+ const play=()=>{
+   $('inviteBox').close();const [,seed,help,index,year]=hash.split('/');
+   if(game==='bl')blStart(false,seed);
+   else if(game==='tra')traStart(false,seed,help==='1',index?{index:+index,year:+year}:null);
+   else{$('p2').value='';woeStart(false,null,seed)}
+ };
+ const share=()=>send(title,text,hash);
+ $('sendInvite').onclick=received?play:share;$('startInvite').onclick=received?share:play;
+ $('linkInvite').onclick=async()=>{try{await navigator.clipboard.writeText(link(hash));$('linkInvite').textContent='Copied ✓'}catch{prompt('Copy challenge link',link(hash))}};
+ $('inviteBox').showModal();
+}
+$('cancelInvite').onclick=()=>$('inviteBox').close();
+for(const b of document.querySelectorAll('[data-invite]'))b.onclick=()=>{
+ const g=b.dataset.invite;invitation(g,g+'/'+newSeed()+(g==='tra'?'/1':''));
+};
+stats();
+window.addEventListener('hashchange',()=>location.reload());
+const m=location.hash.slice(1);
+if(/^(?:bl|woe)\/[a-z0-9-]{1,16}$|^tra\/[a-z0-9-]{1,16}\/[01](?:\/\d{1,3}\/202[34])?$/.test(m))invitation(m.split('/')[0],m,true);
+else if(m.startsWith('c=')){try{const c=JSON.parse(atob(m.slice(2).replace(/-/g,'+').replace(/_/g,'/')));const [la,lo,z,nm]=c;if(isFinite(la)&&isFinite(lo)){$('p2').value='';setTimeout(()=>woeStart(false,[[String(nm||'Your friend\'s spot').slice(0,60),+la,+lo,Math.min(18,Math.max(10,+z||15)),'','Picked by a friend on Earth Imager.']]),50)}}catch(e){}}
+else if(m==='tradle')traStart(true);else if(m==='blitz')blStart(true);else if(m==='where')woeStart(true);else if(m==='nyc')woeStart(true,null,today,'cam');
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script src="nav.js"></script>
+<script>if(!document.getElementById('home').classList.contains('on'))appNav.hide(true)</script>
+</body>
+</html>
