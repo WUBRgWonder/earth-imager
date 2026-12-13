@@ -102,6 +102,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 @media(min-width:700px){.sheet{margin:auto;border-radius:26px;border-bottom:1px solid #24364f;transform:translateY(24px);opacity:0;transition:transform .25s,opacity .25s}.sheet.up{opacity:1}}
 .sArt{position:relative;height:150px;background:#0d2538 center/cover}
 .sArt::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#ffffff8c}
+.sx.sh{right:56px;display:grid;place-items:center}
 .sx{position:absolute;right:12px;top:12px;width:36px;height:36px;border-radius:50%;border:0;background:#050a14c4;font-size:22px;line-height:1}
 .sIn{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
 .sIn h2{margin:0;font-size:26px;letter-spacing:-.02em;line-height:1.1}
@@ -125,7 +126,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
     <p class="foot">Imagery © Esri, Maxar, Earthstar Geographics. Trade data: BACI via OEC. Country shapes: Natural Earth.</p>
   </div>
 </section>
-<dialog id="gSheet" class="sheet" aria-labelledby="sName"><div class="sArt" id="sArt"><button class="sx" id="sClose" aria-label="Close">×</button></div>
+<dialog id="gSheet" class="sheet" aria-labelledby="sName"><div class="sArt" id="sArt"><button class="sx sh" id="sShare" aria-label="Share this game"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" fill="none" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg></button><button class="sx" id="sClose" aria-label="Close">×</button></div>
   <div class="sIn"><h2 id="sName"></h2><p id="sRules"></p><p class="sSt" id="sStat"></p>
   <div class="vs" id="vsBox"><input id="p1" placeholder="Your name" aria-label="Player 1 name" autocomplete="off"><input id="p2" placeholder="Add a 2nd player" aria-label="Player 2 name" autocomplete="off"></div>
   <button class="btn pri big" id="sDaily"></button>
@@ -813,6 +814,10 @@ function openSheet(g){sheetG=g;const c=GM[g],[t,done]=line(g);buzz();
 function closeSheet(then){const d=$('gSheet');d.classList.remove('up');setTimeout(()=>{d.close();then&&then()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:260)}
 $('tiles').addEventListener('click',e=>{const t=e.target.closest('.tile');if(t)openSheet(t.dataset.g)});
 $('sClose').onclick=()=>closeSheet();
+const SLUG={woe:'where',tra:'tradle',bl:'blitz',cam:'nyc'};
+$('sShare').onclick=async()=>{const g=sheetG,url=new URL(SLUG[g]+'/',location.href).href,text=GM[g].r;
+  if(navigator.share)try{await navigator.share({title:GM[g].n,text:'Play '+GM[g].n+' with me on Earth Imager.',url});return}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){prompt('Copy this link',url)}};
 $('gSheet').addEventListener('click',e=>{if(e.target===$('gSheet'))closeSheet()});
 $('gSheet').addEventListener('cancel',e=>{e.preventDefault();closeSheet()});
 {let y0=null;const d=$('gSheet');d.addEventListener('touchstart',e=>{y0=d.scrollTop<=0?e.touches[0].clientY:null},{passive:true});
@@ -858,7 +863,7 @@ window.addEventListener('hashchange',()=>location.reload());
 const m=location.hash.slice(1);
 if(/^(?:bl|woe)\/[a-z0-9-]{1,16}$|^tra\/[a-z0-9-]{1,16}\/[01](?:\/\d{1,3}\/202[34])?$/.test(m))invitation(m.split('/')[0],m,true);
 else if(m.startsWith('c=')){try{const c=JSON.parse(atob(m.slice(2).replace(/-/g,'+').replace(/_/g,'/')));const [la,lo,z,nm]=c;if(isFinite(la)&&isFinite(lo)){$('p2').value='';setTimeout(()=>woeStart(false,[[String(nm||'Your friend\'s spot').slice(0,60),+la,+lo,Math.min(18,Math.max(10,+z||15)),'','Picked by a friend on Earth Imager.']]),50)}}catch(e){}}
-else if(m==='tradle')traStart(true);else if(m==='blitz')blStart(true);else if(m==='where')woeStart(true);else if(m==='nyc')woeStart(true,null,today,'cam');
+else{const g={where:'woe',tradle:'tra',blitz:'bl',nyc:'cam','g=woe':'woe','g=tra':'tra','g=bl':'bl','g=cam':'cam'}[m];if(g){history.replaceState(null,'',location.pathname);setTimeout(()=>openSheet(g),150)}}
 }
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
