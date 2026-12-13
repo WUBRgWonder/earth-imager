@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Night sky · Earth Imager</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#040913">
+<title>Night sky · Earth Imager</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#040913">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;min-width:0}body{margin:0;background:#040913;color:#ecf5ff;font:15px/1.4 'Space Grotesk',system-ui,sans-serif}
 [hidden]{display:none!important}a,button,input,select{color:inherit;font:inherit}
-a,button,select,input{padding:0 13px;border:1px solid #26384e;background:#0d1828;border-radius:14px;min-height:44px;cursor:pointer}
-a,button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:8px}
+a:not(#appnav a),button,select,input{padding:0 13px;border:1px solid #26384e;background:#0d1828;border-radius:14px;min-height:44px;cursor:pointer}
+a:not(#appnav a),button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:8px}
 button:active,a:active{transform:scale(.97)}
 button.on,.accent{background:#5fd4ff;color:#031321;font-weight:700;border-color:transparent}
 header,.controls,.line,.pair{display:flex;align-items:center;gap:6px}
@@ -17,15 +17,15 @@ header a{margin-right:auto;color:#bcefff}header button{font-size:14px}
 #readout{position:fixed;top:calc(69px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;font-variant-numeric:tabular-nums;font-size:13px;color:#cae4ff;white-space:nowrap;text-shadow:0 1px 4px #000}
 #target{color:#5fd4ff;display:block;margin-top:5px}
 .deck,dialog{border:1px solid #26384e;background:#091322f5;border-radius:21px;padding:14px;width:min(460px,calc(100% - 20px));color:inherit}
-.deck{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);backdrop-filter:blur(14px)}
+.deck{position:fixed;bottom:calc(10px + var(--nav,env(safe-area-inset-bottom)) + var(--navd,0px));left:50%;transform:translateX(-50%);backdrop-filter:blur(14px)}
 .line{justify-content:space-between}.controls{margin-top:10px}.controls>*{flex:1;padding:0 5px;font-size:14px}
 small,p{color:#afc1d8;font-size:14px}h2,h3,p{margin:0 0 8px}h2{font-size:24px}h3{font-size:18px}
 #info{font-size:13px;color:#b5c9e2}#status{margin:6px 0 0;font-size:13px;color:#ffbe91}
-dialog{margin:auto auto max(10px,env(safe-area-inset-bottom));max-height:77dvh;overflow:auto}dialog::backdrop{background:#0007;backdrop-filter:blur(4px)}
+dialog{margin:auto auto calc(10px + var(--nav,env(safe-area-inset-bottom)));max-height:77dvh;overflow:auto}dialog::backdrop{background:#0007;backdrop-filter:blur(4px)}
 input,select{font-size:16px;width:100%}#results button,.choice{width:100%;justify-content:space-between;margin:4px 0;text-align:left}
 #results{max-height:44dvh;overflow:auto;margin-top:8px}#results small{white-space:nowrap}
 .pair{margin:10px 0}.pair>*{flex:1}
-#streams{max-width:900px;margin:auto;padding:calc(80px + env(safe-area-inset-top)) 14px 36px}
+#streams{max-width:900px;margin:auto;padding:calc(80px + env(safe-area-inset-top)) 14px calc(36px + var(--nav,0px) + var(--navd,0px))}
 #player{width:100%;aspect-ratio:16/9;border:0;background:#010205;border-radius:16px;min-height:200px}
 #streams a{color:#5fd4ff;font-size:14px}
 #streams h2{letter-spacing:-.04em;font-size:32px}
@@ -35,10 +35,10 @@ input,select{font-size:16px;width:100%}#results button,.choice{width:100%;justif
 .tag{color:#ff876b;letter-spacing:.09em;font-size:12px;font-weight:700}
 #streams h3{margin-top:22px}
 #credits{display:block;margin-top:12px;font-size:12px}
-@media(min-width:740px){header{max-width:920px;margin:auto}dialog{margin:auto}.deck{bottom:20px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}}
+@media(min-width:740px){header{max-width:920px;margin:auto}dialog{margin:auto}.deck{bottom:calc(20px + var(--navd,0px))}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}}
 @media(max-height:500px){.deck{width:340px;left:10px;transform:none;padding:8px}#readout{left:auto;right:12px;transform:none}}
 </style></head><body>
-<header><a href="space.html">‹ Space</a><button id="finder">Sky finder</button><button id="watch">Live sky</button></header>
+<header><button id="finder">Sky finder</button><button id="watch">Live sky</button></header>
 <section id="viewer">
 <canvas id="chart" aria-label="Sky chart. Drag to look around or use Find to select a star or planet."></canvas>
 <div id="readout"><span id="bearing"></span><br><span id="stamp"></span><strong id="target"></strong></div>
@@ -242,4 +242,4 @@ $('point').onclick=async()=>{
 };
 window.onresize=resize;setInterval(()=>{if(!document.hidden)refresh()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 mode();
-</script></body></html>
+</script><script src="nav.js"></script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>

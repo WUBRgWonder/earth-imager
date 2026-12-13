@@ -531,15 +531,17 @@ function blRound(){
   B.lock=true;$('bTimer').style.width='100%';$('bRound').textContent='Loading…';
   $('bOpts').inert=true;
   clearTimeout(loadTimer);
-  loadTimer=setTimeout(()=>{if(token===roundToken)$('bRound').textContent='Slow imagery…'},8000);
-  bmap.once('idle',()=>{
-  if(token!==roundToken)return;
+  loadTimer=setTimeout(()=>{if(token===roundToken)$('bRound').textContent='Slow imagery…'},6000);
+  let started=false;const go=setTimeout(()=>start(),12000);
+  const start=()=>{
+  if(started||token!==roundToken)return;started=true;clearTimeout(go);
   clearTimeout(loadTimer);B.lock=false;$('bOpts').inert=false;
   $('bRound').textContent='Round '+(B.round+1)+'/10';
   const T=15000,t0=performance.now();B.t0=t0;
   bmap.easeTo({zoom:p[3]-3.5,duration:T,easing:n=>n});
   cancelAnimationFrame(bTick);
-  const tick=()=>{const left=Math.max(0,1-(performance.now()-t0)/T);$('bTimer').style.width=(left*100)+'%';if(B.lock)return;if(left<=0){blAnswer(null);return}bTick=requestAnimationFrame(tick)};tick();});
+  const tick=()=>{const left=Math.max(0,1-(performance.now()-t0)/T);$('bTimer').style.width=(left*100)+'%';if(B.lock)return;if(left<=0){blAnswer(null);return}bTick=requestAnimationFrame(tick)};tick();};
+  bmap.once('idle',start);
 }
 const mult=()=>B.streak>=5?2:B.streak>=3?1.5:1;
 $('bOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!B.lock)blAnswer(b)});

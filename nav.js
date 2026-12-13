@@ -32,7 +32,7 @@ const I={
 };
 const L=[['globe','Globe','./'],['space','Space','space.html'],['poles','Poles','poles.html'],['nyc','NYC','nyc.html'],['play','Play','play.html']];
 const f=(location.pathname.split('/').pop()||'index.html').replace(/\.html$/,'');
-const cur=(f===''||f==='index')?'globe':f;
+const cur=(f===''||f==='index'||f==='weather')?'globe':f==='sky'?'space':f;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const n=document.createElement('nav');n.id='appnav';n.setAttribute('aria-label','Sections');
 n.innerHTML=L.map(([k,t,h])=>`<a href="${h}"${k===cur?' class="on" aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg><span>${t}</span></a>`).join('');

@@ -36,9 +36,9 @@ button{cursor:pointer}
 [hidden]{display:none!important}
 body header .hb,body .chips button,body #cats button,body .btn,body #progress{min-height:44px}
 header a.hb{display:grid;place-items:center;text-decoration:none;color:#5fd4ff}
-body #discover{color:#5fd4ff}body #card:not(.show){pointer-events:none;visibility:hidden}body #card.show{pointer-events:auto}
+body #card:not(.show){pointer-events:none;visibility:hidden}body #card.show{pointer-events:auto}
 #actions{margin-top:8px}#progress{padding-top:12px;cursor:pointer;color:#5fd4ff}
-@media(max-width:720px){body header{justify-content:space-between;width:calc(100vw - 16px);padding:4px 6px;gap:4px}body header .hb{font-size:12px;padding:0 7px}body header h1{font-size:14px}body #tog{height:44px;margin-bottom:-22px}body #tabs{position:relative}body #tog:before{margin:-14px auto 0}}
+@media(max-width:720px){body #tog{height:44px;margin-bottom:-22px}body #tabs{position:relative}body #tog:before{margin:-14px auto 0}}
 @media(max-width:360px){body header h1 span{display:none}}
 </style></head>
 <body>
@@ -83,8 +83,6 @@ body.cinema #cine,body.cinema #cineX{display:block}
 </style>
 <header>
   <div><h1>Earth <span>Imager</span></h1><div id="src">Loading globe…</div></div>
-  <a class="hb" href="weather.html">Weather</a>
-  <button class="hb" id="discover">Surprise me</button>
   <button class="hb" id="share" aria-haspopup="menu" aria-expanded="false">Share</button>
   <div id="shm" role="menu" hidden><button role="menuitem" id="shView"><b>Share this view</b><small>Opens exactly what you see</small></button><button role="menuitem" id="shCh"><b>Challenge a friend</b><small>Can they find this spot?</small></button></div>
 </header>
@@ -170,6 +168,10 @@ details.about p{font-size:13px}
 #shm button:hover{background:rgba(255,255,255,.06)}
 #shm b{display:block;font-weight:500}#shm small{display:block;color:var(--dim);font-size:12px}
 header{position:fixed}
+.vi.sk{background:radial-gradient(circle at 30% 30%,#fff 0 6%,transparent 7%),radial-gradient(circle at 68% 40%,#cfe6ff 0 5%,transparent 6%),radial-gradient(circle at 45% 70%,#fff 0 4%,transparent 5%),#0b1830}
+.vi.wx{background:radial-gradient(circle at 38% 38%,#ffd34d 0 22%,transparent 23%),radial-gradient(ellipse at 60% 62%,#e8f1ff 0 30%,transparent 31%),#1a3c64}
+.btn.acc{background:var(--acc);color:#04121c;border-color:var(--acc);font-weight:700}
+.pass{margin:4px 0 10px}
 #tabs{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
 @media(min-width:721px){#panel.closed{bottom:auto}#panel.closed .pane{display:none}#panel.closed #tabs{border-bottom:0}#panel.closed #tabs button[aria-selected=true]{border-color:transparent;color:var(--dim)}}
 </style>
@@ -188,10 +190,9 @@ header{position:fixed}
     <div class="views">
       <a class="view" href="space.html"><span class="vi sp"></span><span><b>Space</b><small>Every satellite in orbit, live in 3D</small></span></a>
       <a class="view" href="poles.html"><span class="vi po"></span><span><b>Poles</b><small>Arctic and Antarctic up close</small></span></a>
+      <a class="view" href="sky.html"><span class="vi sk"></span><span><b>Night sky</b><small>Stars, planets and live sky cams</small></span></a>
+      <a class="view" href="weather.html"><span class="vi wx"></span><span><b>Weather</b><small>Forecast, then clouds from orbit</small></span></a>
     </div>
-    <button id="dailySpot" class="btn">Today’s discovery</button>
-    <details><summary id="progress"></summary><div id="saved"></div></details>
-    <a class="view wide" href="sky.html"><span><b>Night sky</b><small>Identify stars and planets · live observatory cameras</small></span></a>
     <h2>Base imagery</h2>
     <div id="bases"></div>
     <div class="row" id="dateRow">
@@ -227,11 +228,14 @@ header{position:fixed}
 
   <section class="pane" id="p-tour" hidden>
     <div class="row">
+      <button class="btn acc" id="discover">Surprise me</button>
       <button class="btn" id="cineBtn">Cinematic</button>
       <button class="btn" id="tourBtn">Auto tour</button>
       <button class="btn" id="tPrev" aria-label="Previous spot">‹</button>
       <button class="btn" id="tNext" aria-label="Next spot">›</button>
     </div>
+    <div class="row"><button id="dailySpot" class="btn">Today’s discovery</button></div>
+    <details class="pass"><summary id="progress"></summary><div id="saved"></div></details>
     <div id="cats"></div>
     <div id="spots"></div>
   </section>
