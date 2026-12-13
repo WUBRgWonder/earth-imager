@@ -178,7 +178,7 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
   <div id="camv" hidden><img id="camImg" alt="Live NYC traffic camera"><span class="camtag">LIVE · NYC DOT</span></div>
   <div id="gbox">
     <div id="gmap"></div>
-    <div class="gbar"><span class="who" id="wWho">Tap the map. You get 2 guesses.</span><button class="btn" id="gBig">Expand</button><button class="btn" id="gKeep" hidden>Keep 1st</button><button class="btn pri" id="gGo" disabled>Guess</button></div>
+    <div class="gbar"><span class="who" id="wWho">Tap where you think it is. You get 2 guesses.</span><button class="btn" id="gBig">Expand</button><button class="btn" id="gKeep" hidden>Keep 1st</button><button class="btn pri" id="gGo" disabled>Guess</button></div>
   </div>
   <div id="reveal"><small id="rC"></small><h3 id="rT"></h3><p id="rD"></p><div class="res" id="rRes"></div><a id="explore" class="btn" target="_blank" rel="noopener">Explore on globe ↗</a><button class="btn acc" id="rNext">Next round</button></div>
   <div id="pass"><div><p class="muted">No peeking</p><h3 id="passT"></h3><p class="muted" id="passS"></p><button class="btn pri" id="passGo" style="margin-top:14px">I'm ready</button></div></div>
@@ -317,7 +317,11 @@ button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .hintbar .hc{font-size:12px;padding:5px 9px}
 .hc img{display:block;width:56px;height:56px;border-radius:6px;margin-top:4px;object-fit:cover}
 #gbox.two .gbar{flex-wrap:wrap}#gbox.two .gbar .btn{flex:1 1 0;padding:0 6px;font-size:14px;white-space:nowrap}#gbox.two .who{flex:1 1 100%;font-size:14px}
-@media(max-width:720px){#gbox.mini.two{height:104px}}
+@media(max-width:720px){#gbox.mini.two{height:60px}
+#gbox.closed #wWho,#gbox.closed #gGo,#gbox.closed #gKeep{display:none!important}
+#gbox:not(.closed):not(.rv) .gbar{flex-wrap:wrap}#gbox:not(.closed):not(.rv) .who{flex:1 1 100%;font-size:15px;line-height:1.35}#gbox:not(.closed):not(.rv) .gbar .btn{flex:1 1 0;white-space:nowrap;padding:0 6px}
+#gbox.closed{height:68px}#gbox.closed .gbar{padding:8px}
+#gbox.closed #gBig{flex:1;min-height:52px;font-size:17px;font-weight:700;background:var(--acc);border-color:var(--acc);color:#04121c;border-radius:12px}}
 .hc.hot{background:#ff6b4a;color:#fff}
 #woe.cam #vmap,#woe.cam #vmap .maplibregl-ctrl{visibility:hidden!important}
 #camv{position:absolute;inset:0;z-index:1;background:#000;display:grid;place-items:center}
@@ -466,7 +470,7 @@ function woeStart(daily,custom,seed=daily?today:newSeed(),mode='woe'){
     vmap=new maplibregl.Map({container:'vmap',style:style(false,false),center:[0,0],zoom:2,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
     gmap=new maplibregl.Map({container:'gmap',style:style(true,false),center:[10,25],zoom:.6,attributionControl:false,dragRotate:false,renderWorldCopies:true});
     gmap.on('click',e=>{if(W.lock)return;if(!gmk){const el=document.createElement('div');el.style.cssText='width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px #000';gmk=new maplibregl.Marker({element:el})}
-      gmk.getElement().style.background=PC[W.turn];gmk.setLngLat(e.lngLat).addTo(gmap);W.pin=e.lngLat;$('gGo').disabled=false});
+      gmk.getElement().style.background=PC[W.turn];gmk.setLngLat(e.lngLat).addTo(gmap);W.pin=e.lngLat;$('gGo').disabled=false;gPrompt()});
     gmap.on('load',()=>{gmap.addSource('ln',{type:'geojson',data:{type:'FeatureCollection',features:[]}});gmap.addLayer({id:'ln',type:'line',source:'ln',paint:{'line-color':['get','c'],'line-width':3,'line-dasharray':[2,1.5]}})});
   }
   setTimeout(()=>{vmap.resize();gmap.resize();woeRound()},50);
@@ -487,7 +491,7 @@ function woeRound(){
 function woeTurn(){
   if(gmk)gmk.remove();W.pin=null;$('gGo').disabled=true;gMini(true);W.try=0;W.first=null;if(ghost){ghost.remove();ghost=null}$('gGo').textContent='Guess 1 of 2';$('gKeep').hidden=true;$('gbox').classList.remove('two');
   const n=W.names[W.turn];
-  $('wWho').innerHTML=W.names.length>1?`<span style="color:${PC[W.turn]}">${esc(n)}</span>, you get 2 guesses`:(mob()?'2 tries this round':'Tap the map. You get 2 guesses.');
+  $('wWho').innerHTML=W.names.length>1?`<span style="color:${PC[W.turn]}">${esc(n)}</span>, you get 2 guesses`:'Tap where you think it is. You get 2 guesses.';gPrompt();
   $('wScore').innerHTML=W.names.map((nm,i)=>`<span style="color:${PC[i]}">${esc(nm)}</span> <b>${fmtK(W.score[i])}</b>`).join(' · ');
   if(W.names.length>1){$('passT').textContent=`${n}'s turn`;$('passS').textContent=W.turn?`Hand the phone to ${n}. ${W.names[0]}'s pin is hidden.`:`Round ${W.round+1} of ${W.n}`;$('pass').classList.add('on')}
 }
@@ -521,7 +525,15 @@ $('clueList').addEventListener('click',async e=>{const b=e.target.closest('.clue
     else if(k==='time'){const d=new Date(Date.now()+j.utc_offset_seconds*1000);txt='Local time '+d.toLocaleString('en-US',{timeZone:'UTC',weekday:'short',hour:'numeric',minute:'2-digit'})+(j.current.is_day?' · daytime':' · night')}
     else{const t=j.current.temperature_2m;txt=`${Math.round(t)}°C / ${Math.round(t*9/5+32)}°F, ${WX(j.current.weather_code)}`}}
   W.used[k]=txt;W.pen=Math.max(.5,1-.1*Object.keys(W.used).length);clueList();hintLabel();hintChips()});
-function gSize(){const g=$('gbox');if(mob()){$('gBig').textContent=g.classList.contains('mini')?'Open map':'Hide map'}else $('gBig').textContent=g.classList.contains('big')?'Shrink':'Expand';setTimeout(()=>gmap.resize(),320)}
+function gSize(){gPrompt();setTimeout(()=>gmap.resize(),320)}
+function gPrompt(){const g=$('gbox');if(!W)return;
+  const closed=mob()&&g.classList.contains('mini')&&!g.classList.contains('rv');g.classList.toggle('closed',closed);
+  const multi=W.names.length>1;
+  if(closed){$('gBig').textContent=(multi?W.names[W.turn]+': ':'')+(W.try?'Open map for guess 2':'Open map to guess');return}
+  $('gBig').textContent=mob()?'Hide map':g.classList.contains('big')?'Shrink':'Expand';
+  if(g.classList.contains('rv')||W.lock)return;
+  const nm=multi?`<span style="color:${PC[W.turn]}">${esc(W.names[W.turn])}</span>: `:'';
+  $('wWho').innerHTML=nm+(W.try?'<b>Guess 2 of 2.</b> ':'')+(W.pin?`Pin set. Tap <b>${$('gGo').textContent}</b> to lock it in.`:W.try?W.first.msg+' Tap the map again.':'Tap where you think it is. You get 2 guesses.')}
 function gMini(on){$('gbox').classList.toggle('mini',on&&mob());gSize()}
 $('gBig').onclick=()=>{const g=$('gbox');if(mob())g.classList.toggle('mini');else g.classList.toggle('big');gSize()};
 let ghost=null;
@@ -541,7 +553,7 @@ $('gGo').onclick=()=>{
     ghost=new maplibregl.Marker({element:el}).setLngLat([W.pin.lng,W.pin.lat]).addTo(gmap);if(gmk)gmk.remove();W.pin=null;
     $('gGo').disabled=true;$('gGo').textContent='Guess 2 of 2';$('gKeep').hidden=false;$('gbox').classList.add('two');
     $('wWho').innerHTML=`<b>Guess 2 of 2.</b> ${W.first.msg}`;
-    hintChips();return}
+    hintChips();gPrompt();return}
   commit(W.pin,W.first);
 };
 // Resolve custom challenges only after the guess, never while playing.
