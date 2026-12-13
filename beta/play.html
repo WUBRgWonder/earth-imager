@@ -29,7 +29,8 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .scr{position:fixed;inset:0;display:none}
-.scr.on{display:block}
+.scr.on{display:block;animation:scrIn .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes scrIn{from{opacity:0;transform:scale(.985)}}
 .btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-weight:500}
 .btn:hover{border-color:var(--acc)}
 .btn.pri{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700}
@@ -504,7 +505,7 @@ function gSize(){const g=$('gbox');if(mob()){$('gBig').textContent=g.classList.c
 function gMini(on){$('gbox').classList.toggle('mini',on&&mob());gSize()}
 $('gBig').onclick=()=>{const g=$('gbox');if(mob())g.classList.toggle('mini');else g.classList.toggle('big');gSize()};
 let ghost=null;
-function commit(pin,first){const p=W.rounds[W.round];const km=hav(pin.lat,pin.lng,p[1],p[2]),pts=Math.round(scoreFor(km)*W.pen);
+function commit(pin,first){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}const p=W.rounds[W.round];const km=hav(pin.lat,pin.lng,p[1],p[2]),pts=Math.round(scoreFor(km)*W.pen);
   W.guess.push({lat:pin.lat,lng:pin.lng,km,pts,first:first?first.km:null});
   if(ghost){ghost.remove();ghost=null}$('gKeep').hidden=true;$('gGo').textContent='Guess';$('gGo').disabled=true;$('gbox').classList.remove('two');$('wWho').textContent='Round scored';
   const p2=W.rounds[W.round];
@@ -618,6 +619,7 @@ $('bOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(b&
 function blAnswer(btn){
   B.lock=true;cancelAnimationFrame(bTick);bmap.stop();
   const p=B.set[B.round],left=Math.max(0,1-(performance.now()-B.t0)/15000),ok=btn&&btn.dataset.n===p[0];
+  try{navigator.vibrate&&navigator.vibrate(ok?12:[30,50,30])}catch(e){}
   for(const b of $('bOpts').children){if(b.dataset.n===p[0])b.classList.add('ok');else if(b===btn)b.classList.add('no')}
   let pts=0;if(ok){B.streak++;B.right++;pts=Math.round((100+900*left)*mult());B.score+=pts;B.best=Math.max(B.best,B.streak)}else B.streak=0;
   B.hist.push({p,ok,pts});$('bScore').innerHTML=`Score <b>${fmtK(B.score)}</b>`;$('bStreak').innerHTML=`Streak <b>${B.streak}</b>`;
