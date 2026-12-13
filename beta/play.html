@@ -436,7 +436,7 @@ const camUrl=id=>`https://webcams.nyctmc.org/api/cameras/${id}/image?t=${Date.no
 const camRound=c=>[c[1],c[3],c[4],16.5,c[0],'Live NYC DOT traffic camera in '+c[0]+'.',c[2]];
 let camT=null;
 const isCam=()=>W&&W.mode==='cam';
-const scoreFor=km=>Math.round(5000*Math.exp(-km/(isCam()?1.0:1492.7)));
+const scoreFor=km=>Math.round(5000*Math.exp(-km/(isCam()?2.0:1492.7)));
 const dist=km=>km<1?Math.round(km*1000)+' m':fmtK(km)+' km';
 const CMP=['north','northeast','east','southeast','south','southwest','west','northwest'],ARW=['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'];
 function camShow(p){clearInterval(camT);const im=$('camImg');let tries=0;
@@ -512,7 +512,7 @@ $('gBig').onclick=()=>{const g=$('gbox');if(mob())g.classList.toggle('mini');els
 let ghost=null;
 function commit(pin,first){const p=W.rounds[W.round];const km=hav(pin.lat,pin.lng,p[1],p[2]),pts=Math.round(scoreFor(km)*W.pen);
   W.guess.push({lat:pin.lat,lng:pin.lng,km,pts,first:first?first.km:null});
-  if(ghost){ghost.remove();ghost=null}$('gKeep').hidden=true;$('gGo').textContent='Guess';$('gbox').classList.remove('two');
+  if(ghost){ghost.remove();ghost=null}$('gKeep').hidden=true;$('gGo').textContent='Guess';$('gGo').disabled=true;$('gbox').classList.remove('two');$('wWho').textContent='Round scored';
   const p2=W.rounds[W.round];
   if(W.turn<W.names.length-1){W.turn++;hintReset();if(!isCam())vmap.setMinZoom(Math.max(2,p2[3]-2.5));woeTurn();return}
   woeReveal()}
@@ -526,7 +526,7 @@ $('gGo').onclick=()=>{
     ghost=new maplibregl.Marker({element:el}).setLngLat([W.pin.lng,W.pin.lat]).addTo(gmap);if(gmk)gmk.remove();W.pin=null;
     $('gGo').disabled=true;$('gGo').textContent='Final guess';$('gKeep').hidden=false;$('gbox').classList.add('two');
     $('wWho').innerHTML=`<b>${dist(km)}</b> off · head ${CMP[Math.round(W.first.b/45)%8]} ${ARW[Math.round(W.first.b/45)%8]}`;
-    hintChips();toast(`${dist(km)} off. Head ${CMP[Math.round(W.first.b/45)%8]} and try once more.`);return}
+    hintChips();return}
   commit(W.pin,W.first);
 };
 // Resolve custom challenges only after the guess, never while playing.
