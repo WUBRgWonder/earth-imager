@@ -315,6 +315,7 @@ a{color:var(--acc)}
 #gbox.two .gbar{flex-wrap:wrap}#gbox.two .who{flex:1 1 100%;font-size:14px}
 @media(max-width:720px){#gbox.mini.two{height:104px}}
 .hc.hot{background:#ff6b4a;color:#fff}
+#woe.cam #vmap{visibility:hidden}
 #camv{position:absolute;inset:0;z-index:1;background:#000;display:grid;place-items:center}
 #camv img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
 .camtag{position:absolute;left:10px;bottom:calc(76px + env(safe-area-inset-bottom));padding:4px 9px;border-radius:8px;background:#ff3b5c;font-size:11px;font-weight:700;letter-spacing:.03em}
@@ -462,7 +463,7 @@ function woeRound(){
   $('reveal').classList.remove('on');$('gbox').classList.remove('rv');hintReset();
   for(const m of extra)m.remove();extra=[];if(ansMk){ansMk.remove();ansMk=null}
   if(gmap.getSource('ln'))gmap.getSource('ln').setData({type:'FeatureCollection',features:[]});
-  const cam=isCam();$('camv').hidden=!cam;$('hint').hidden=cam;$('clues').hidden=true;
+  const cam=isCam();$('camv').hidden=!cam;$('woe').classList.toggle('cam',cam);$('hint').hidden=cam;$('clues').hidden=true;
   if(cam)camShow(p);else{clearInterval(camT);vmap.setMinZoom(Math.max(2,p[3]-2.5));vmap.jumpTo({center:[p[2],p[1]],zoom:p[3]});prefetchClues(p)}
   gmap.jumpTo(cam?{center:[-73.975,40.72],zoom:10.3}:{center:[10,25],zoom:.6});
   $('wRound').innerHTML=W.custom?'<b>Friend\'s challenge</b>':`Round <b>${W.round+1}</b>/${W.n}`;
