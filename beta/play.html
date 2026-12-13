@@ -309,7 +309,11 @@ a{color:var(--acc)}
 .clue{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 12px;margin-bottom:6px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);text-align:left}
 .clue b{font-weight:500}.clue small{color:var(--dim);font-size:12px}
 .clue:disabled{opacity:.45}
-.hc img{display:block;width:96px;height:96px;border-radius:8px;margin-top:6px;object-fit:cover}
+.hintbar{align-items:flex-start}
+.hintbar .hc{font-size:12px;padding:5px 9px}
+.hc img{display:block;width:56px;height:56px;border-radius:6px;margin-top:4px;object-fit:cover}
+#gbox.two .gbar{flex-wrap:wrap}#gbox.two .who{flex:1 1 100%;font-size:14px}
+@media(max-width:720px){#gbox.mini.two{height:104px}}
 .hc.hot{background:#ff6b4a;color:#fff}
 #camv{position:absolute;inset:0;z-index:1;background:#000;display:grid;place-items:center}
 #camv img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
@@ -465,7 +469,7 @@ function woeRound(){
   woeTurn();
 }
 function woeTurn(){
-  if(gmk)gmk.remove();W.pin=null;$('gGo').disabled=true;gMini(true);W.try=0;W.first=null;if(ghost){ghost.remove();ghost=null}$('gGo').textContent='Guess';$('gKeep').hidden=true;
+  if(gmk)gmk.remove();W.pin=null;$('gGo').disabled=true;gMini(true);W.try=0;W.first=null;if(ghost){ghost.remove();ghost=null}$('gGo').textContent='Guess';$('gKeep').hidden=true;$('gbox').classList.remove('two');
   const n=W.names[W.turn];
   $('wWho').innerHTML=W.names.length>1?`<span style="color:${PC[W.turn]}">${esc(n)}</span>, your guess`:(mob()?'Open the map to guess':'Tap the map to place your pin');
   $('wScore').innerHTML=W.names.map((nm,i)=>`<span style="color:${PC[i]}">${esc(nm)}</span> <b>${fmtK(W.score[i])}</b>`).join(' · ');
@@ -507,7 +511,7 @@ $('gBig').onclick=()=>{const g=$('gbox');if(mob())g.classList.toggle('mini');els
 let ghost=null;
 function commit(pin,first){const p=W.rounds[W.round];const km=hav(pin.lat,pin.lng,p[1],p[2]),pts=Math.round(scoreFor(km)*W.pen);
   W.guess.push({lat:pin.lat,lng:pin.lng,km,pts,first:first?first.km:null});
-  if(ghost){ghost.remove();ghost=null}$('gKeep').hidden=true;$('gGo').textContent='Guess';
+  if(ghost){ghost.remove();ghost=null}$('gKeep').hidden=true;$('gGo').textContent='Guess';$('gbox').classList.remove('two');
   const p2=W.rounds[W.round];
   if(W.turn<W.names.length-1){W.turn++;hintReset();if(!isCam())vmap.setMinZoom(Math.max(2,p2[3]-2.5));woeTurn();return}
   woeReveal()}
@@ -519,7 +523,7 @@ $('gGo').onclick=()=>{
     W.first={lat:W.pin.lat,lng:W.pin.lng,km,b:brg(W.pin.lat,W.pin.lng,p[1],p[2])};W.try=1;
     const el=document.createElement('div');el.style.cssText=`width:14px;height:14px;border-radius:50%;background:${PC[W.turn]};opacity:.45;border:2px dashed #fff`;
     ghost=new maplibregl.Marker({element:el}).setLngLat([W.pin.lng,W.pin.lat]).addTo(gmap);if(gmk)gmk.remove();W.pin=null;
-    $('gGo').disabled=true;$('gGo').textContent='Final guess';$('gKeep').hidden=false;
+    $('gGo').disabled=true;$('gGo').textContent='Final guess';$('gKeep').hidden=false;$('gbox').classList.add('two');
     $('wWho').innerHTML=`<b>${dist(km)}</b> off · head ${CMP[Math.round(W.first.b/45)%8]} ${ARW[Math.round(W.first.b/45)%8]}`;
     hintChips();toast(`${dist(km)} off. Head ${CMP[Math.round(W.first.b/45)%8]} and try once more.`);return}
   commit(W.pin,W.first);
