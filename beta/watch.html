@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060911">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Watch Live · Earth Imager Beta</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--blue:#5fd4ff;--muted:#a1b2cb;--border:#233046;--hot:#ff876c}
+body{margin:0;background:radial-gradient(ellipse at 50% 90%,#10203455,transparent 70%),#060911;color:#f6f8ff;font:16px/1.4 "Space Grotesk",system-ui,sans-serif;min-height:100dvh;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent}
+main{margin:auto;max-width:1080px;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-right))}
+a,button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;min-width:46px;font:inherit;color:inherit;cursor:pointer;text-decoration:none;border:1px solid var(--border);background:#111a29;border-radius:15px;touch-action:manipulation}
+button:active,a:active{background:#1a3046}
+button:focus-visible,a:focus-visible{outline:2px solid var(--blue)}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+header,.row,.steps,.transport,.tools{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:14px}
+header b{font-size:19px;letter-spacing:-.6px}
+header button{padding:0 13px;font-size:14px}
+#close{border-radius:50%}
+#screen{width:100%;aspect-ratio:16/9;min-height:200px;position:relative;background:#000;overflow:hidden;border-radius:17px;display:grid;place-items:center}
+iframe,#screen img{display:block;position:absolute;inset:0;width:100%;height:100%;border:none;object-fit:contain}
+#screen.still{aspect-ratio:1;max-height:42dvh}
+#screen span{color:var(--muted);font-size:14px}
+#panel{max-width:680px;margin:auto;user-select:none;-webkit-user-select:none}
+.steps{margin:17px 0 13px;gap:5px}
+.steps i{flex:1;height:3px;border-radius:2px;background:#273247}
+.steps .selected{background:var(--blue)}
+.kicker,small,#count{color:var(--muted);font-size:12px;letter-spacing:.7px;font-weight:500}
+.kicker{color:var(--blue);text-transform:uppercase;letter-spacing:1.6px;font-weight:bold}
+#status{font-size:12px;display:flex;align-items:center;gap:7px;color:var(--muted)}
+#status:before{content:"";background:currentColor;border-radius:50%;width:7px;height:7px}
+#status[data-playing]{color:var(--hot)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,5vw,39px);letter-spacing:-1.2px;line-height:1.1;margin:10px 0 6px}
+#source{color:#c6d3e8;font-size:14px}
+#stamp{color:var(--blue);letter-spacing:0}#story{font-size:15px;color:#b0c1d9;min-height:4.3em;margin:14px 0 20px;line-height:1.5}
+.transport{border:1px solid var(--border);background:#0d1522;border-radius:23px;padding:8px}
+.transport button{background:#19273a;border:none;border-radius:17px;width:54px;height:54px;color:var(--blue)}
+.transport div{text-align:center;flex:1;font-size:14px}
+#count{display:block;margin-top:3px;font-size:11px;text-transform:uppercase}
+.tools{margin-top:12px}
+.tools>*{flex:1;font-size:13px;color:#d5e5ff}
+.tools a{color:var(--blue)}
+#message{margin-top:13px;color:#ffc2ae;font-size:14px}
+dialog{width:min(480px,100%);padding:18px 17px calc(18px + env(safe-area-inset-bottom));background:#0b1220;color:#f5f7ff;border:1px solid var(--border);border-radius:24px;max-height:90dvh;overscroll-behavior:contain}
+dialog::backdrop{background:#000b}
+dialog h2{font-size:22px}
+dialog h3{margin:17px 0 8px}
+dialog button.channel{display:flex;width:100%;text-align:left;justify-content:flex-start;gap:13px;margin:6px 0;padding:10px 12px}
+.channel span{color:var(--blue);font-size:13px}
+.channel small{display:block;letter-spacing:0}
+[aria-current=true]{background:#102c40;border-color:var(--blue)}
+@media(max-width:640px){#screen.still{height:min(100vw,42dvh)} dialog{margin:auto auto 0;border-radius:24px 24px 0 0}#screen{width:calc(100% + 32px);margin-left:-16px;border-radius:0}}
+@media(min-width:900px),(orientation:landscape) and (max-height:540px){
+main{max-width:1440px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,29%);gap:24px;align-items:center}
+#screen.still{max-height:75dvh}#panel{width:100%}.steps{margin-top:0}
+}
+@media(orientation:landscape) and (max-height:540px){
+main{padding-top:4px;padding-bottom:6px}header{margin-bottom:5px}.layout{grid-template-columns:minmax(0,1fr) 235px;gap:12px}
+#screen,#screen.still{width:100%;margin:0;max-height:calc(100dvh - 72px);min-height:200px}
+#story,#count,.tools a{display:none}h1{font-size:22px}.transport{margin-top:8px;padding:3px}.transport div{font-size:12px}.transport button{height:46px;width:46px}.tools{margin-top:5px}.steps{margin-bottom:7px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><a id="close" href="./" aria-label="Back to Today"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+<b>Watch Live</b><button id="open"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Channels</button></header>
+<div class="layout">
+<div id="screen"></div>
+<section id="panel">
+<div class="steps" id="steps" aria-hidden="true"></div>
+<div aria-live="polite" aria-atomic="true">
+<div class="row"><span id="type" class="kicker"></span><span id="status"></span></div>
+<h1 id="title"></h1>
+<div id="source"></div><small id="stamp"></small></div>
+<p id="story"></p>
+<div class="transport">
+<button id="prev" aria-label="Previous channel"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<div>Swipe here to switch<small id="count"></small></div>
+<button id="next" aria-label="Next channel"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+<div class="tools"><button id="reload">↻ Retry</button><button id="share">Share</button><a href="sky.html">Sky finder</a></div>
+<p id="message" role="status"></p>
+</section></div>
+<dialog id="menu" aria-labelledby="heading"><div class="row"><h2 id="heading">Channels</h2><button id="dismiss" aria-label="Close channels">✕</button></div><div id="list"></div></dialog>
+</main>
+<script>
+const channels=[
+ {id:'earth',type:'Orbit',name:'Earth from orbit',source:'NASA · ISS exterior camera',video:'1NnJYU17ulc',info:'Watch the horizon from the space station. The view can go dark on the night side of Earth or cut out during a signal handoff.'},
+ {id:'sen',type:'Orbit',name:'Window on Earth',source:'Sen · ISS cameras',video:'fO9e9jnhYK8',info:'Look for cloud bands, coastlines and the thin line of the atmosphere. Sen may show recorded views during a signal gap.'},
+ {id:'east',type:'Sky',name:'Maunakea East',source:'Subaru–Asahi StarCam',video:'OVcVOJYXUsc',info:'An east-facing sky camera at the Subaru Telescope in Hawaiʻi. Watch for meteors after dark and sunrise over the clouds.'},
+ {id:'west',type:'Sky',name:'Maunakea West',source:'CFHT–Asahi StarCam',video:'Q3UhCgsWDw8',info:'Looking west across the observatories. After sunset, watch for satellites crossing the stars. Both Hawaiʻi feeds are wide-angle sky cameras.'},
+ {id:'station',type:'Orbit',name:'On the station',source:'NASA · ISS mission channel',video:'-7rurBIgjgw',info:'NASA switches between crew activity and exterior views. Use the player’s sound control to listen when mission audio is available.'},
+ {id:'disk',type:'Satellite',name:'The Americas',source:'NOAA · GOES-19 GeoColor',info:'A full-disk composite from a weather satellite. Watch cloud systems over land and ocean. The time shown is the file update time.'},
+ {id:'sun',type:'Solar',name:'Beyond the Sun',source:'ESA / NASA · SOHO LASCO C3 via NOAA',info:'This space telescope blocks the bright solar disk to reveal faint material streaming away from the Sun. The white ring marks the Sun’s size.'}
+];
+const $=id=>document.getElementById(id),screenBox=$('screen'),menu=$('menu');
+let index=0,version=0,player,timeout,refresh,controller,attach,objectURL;
+function status(text,playing=false){
+ $('status').textContent=text;$('status').toggleAttribute('data-playing',playing)
+}
+function cleanup(){
+ version++;clearTimeout(timeout);clearInterval(refresh);controller?.abort();attach=null;
+ try{player?.destroy()}catch{}player=null;screenBox.replaceChildren();
+ if(objectURL)URL.revokeObjectURL(objectURL);objectURL=null;
+}
+function problem(text){
+ clearTimeout(timeout);status('Unavailable');$('message').textContent=text+' Retry, or swipe to another channel.'
+}
+function camera(c,token){
+ const frame=document.createElement('iframe');
+ frame.title=c.name+' · '+c.source;frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;
+ frame.referrerPolicy='strict-origin-when-cross-origin';
+ const opts=new URLSearchParams({playsinline:1,autoplay:1,mute:1,enablejsapi:1,origin:location.origin,rel:0});
+ frame.src='https://www.youtube.com/embed/'+c.video+'?'+opts;
+ screenBox.replaceChildren(frame);
+ const current=fn=>e=>{if(token===version)fn(e)};
+ const tap=current(()=>{clearTimeout(timeout);status('Tap play');$('message').textContent='Tap the video to start playback.'});
+ attach=()=>{
+  if(token!==version||player)return;
+  player=new YT.Player(frame,{events:{
+   onReady:current(e=>{if(e.target.getPlayerState()!==1){e.target.mute();e.target.playVideo()}}),
+   onAutoplayBlocked:tap,
+   onStateChange:current(e=>{
+    if(e.data===1){clearTimeout(timeout);status('Playing',true);$('message').textContent=''}
+    if(e.data===2){clearTimeout(timeout);status('Paused');$('message').textContent=''}
+    if(e.data===3)status('Buffering')
+    if(e.data===0)problem('Broadcast ended.')
+   }),
+   onError:current(()=>problem('This camera can’t play here right now.'))
+  }})
+ };
+ timeout=setTimeout(()=>{status('Check player');$('message').textContent='Tap play in the video. If the stream is offline, try another channel.'},15000);
+ if(window.YT?.Player)attach();
+}
+window.onYouTubeIframeAPIReady=()=>attach?.();
+async function still(c,token){
+ const ac=controller=new AbortController(),signal=ac.signal;
+ const timer=setTimeout(()=>ac.abort(),18000);
+ async function get(url){const r=await fetch(url,{cache:'no-store',signal});if(!r.ok)throw Error();return r}
+ let url;
+ try{
+  let r,time;
+  if(c.id==='disk'){
+   r=await get('https://cdn.star.nesdis.noaa.gov/GOES19/ABI/FD/GEOCOLOR/678x678.jpg');
+   time=Date.parse(r.headers.get('Last-Modified'))
+  }else{
+   const base='https://services.swpc.noaa.gov';
+   const data=await (await get(base+'/products/animations/lasco-c3.json')).json();
+   const path=data.at(-1).url,m=path.match(/^\/images\/animations\/lasco-c3\/(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)_c3_512\.jpg$/);
+   if(!m)throw Error();
+   time=Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5]);r=await get(base+path)
+  }
+  const img=new Image();img.alt=c.name+' · '+c.source;
+  img.src=url=URL.createObjectURL(await r.blob());await img.decode();
+  if(token!==version)return;
+  screenBox.replaceChildren(img);if(objectURL)URL.revokeObjectURL(objectURL);objectURL=url;url=null;
+  status('Still image');
+  $('stamp').textContent=Number.isFinite(time)?(c.id==='disk'?'Updated ':'Captured ')+new Date(time).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})+' · Local time':'Timestamp unavailable';
+ }catch{
+  if(token===version){
+   if(objectURL)status('Refresh failed');
+   else{screenBox.textContent='Image unavailable';problem('Couldn’t load the latest image.')}
+  }
+ }finally{clearTimeout(timer);if(url)URL.revokeObjectURL(url)}
+}
+function show(n){
+ cleanup();index=(n+channels.length)%channels.length;
+ const c=channels[index],token=version;
+ history.replaceState(null,'','#'+c.id);
+ $('type').textContent=c.type+(c.video?' · Camera':' · Image');
+ $('title').textContent=c.name;$('story').textContent=c.info;
+ $('count').textContent=String(index+1).padStart(2,'0')+' / '+String(channels.length).padStart(2,'0')+'  ·  '+(c.video?'Live channel':'Auto-refresh');
+ $('stamp').textContent='';$('message').textContent='';$('share').textContent='Share';status('Connecting');
+ $('reload').textContent=c.video?'↻ Retry':'↻ Refresh';
+ screenBox.classList.toggle('still',!c.video);
+ [...$('steps').children].forEach((el,i)=>el.classList.toggle('selected',i===index));
+ document.querySelectorAll('.channel').forEach((el,i)=>el.setAttribute('aria-current',i===index));
+ updateSource();screenBox.innerHTML='<span>Connecting…</span>';
+ if(!navigator.onLine){screenBox.textContent='No connection';problem('You’re offline.');return}
+ if(c.video)camera(c,token);
+ else{still(c,token);refresh=setInterval(()=>{if(!document.hidden)still(c,token)},600000)}
+}
+function updateSource(){
+ const c=channels[index];
+ $('source').textContent=c.source+(c.type==='Sky'?' · '+new Date().toLocaleTimeString('en-US',{timeZone:'Pacific/Honolulu',hour:'numeric',minute:'2-digit'})+' HST':'')
+}
+channels.forEach((c,i)=>{
+ if(!i||i===5){const h=document.createElement('h3');h.className='kicker';h.textContent=i?'Latest images · Auto-refresh':'Live channels';$('list').append(h)}
+ $('steps').append(document.createElement('i'));
+ const b=document.createElement('button');b.className='channel';
+ b.innerHTML='<span>0'+(i+1)+'</span><div>'+c.name+'<small>'+c.source+'</small></div>';
+ b.onclick=()=>{menu.close();show(i)};$('list').append(b)
+});
+$('open').onclick=()=>{menu.showModal();menu.querySelector('[aria-current=true]').focus()};
+$('dismiss').onclick=()=>menu.close();
+$('reload').onclick=()=>show(index);
+$('prev').onclick=()=>show(index-1);$('next').onclick=()=>show(index+1);
+$('share').onclick=async()=>{
+ const data={title:'Earth Imager',text:channels[index].name+' · '+channels[index].source,url:location.href};
+ try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(data.url);$('share').textContent='Copied'}}
+ catch(e){if(e.name!=='AbortError')prompt('Copy link',data.url)}
+};
+let start;
+addEventListener('touchstart',e=>{
+ start=!menu.open&&e.touches.length===1?e.touches[0]:null
+},{passive:true});
+addEventListener('touchcancel',()=>start=null);
+addEventListener('touchend',e=>{
+ if(!start||menu.open)return;
+ const t=e.changedTouches[0],dx=t.clientX-start.clientX,dy=t.clientY-start.clientY;start=null;
+ if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5){
+  if(e.cancelable)e.preventDefault();show(index+(dx<0?1:-1))
+ }
+},{passive:false});
+addEventListener('keydown',e=>{
+ if(menu.open||e.metaKey||e.altKey||e.ctrlKey)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(index+(e.key==='ArrowRight'?1:-1))}
+});
+function route(){show(Math.max(0,channels.findIndex(c=>c.id===location.hash.slice(1))))}
+addEventListener('hashchange',route);addEventListener('pagehide',cleanup);
+addEventListener('pageshow',e=>{if(e.persisted)route()});
+addEventListener('online',()=>show(index));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)player?.pauseVideo?.();else updateSource()});
+setInterval(updateSource,30000);route();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script async src="https://www.youtube.com/iframe_api"></script>
+</body></html>
