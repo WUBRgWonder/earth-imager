@@ -23,7 +23,7 @@ small,#status,footer{color:#a2b2c9;font-size:13px}.lbl{font-weight:700;font-size
 <main hidden>
 <section id="hero"><small>NEXT 24 HOURS · °F</small><div class="line"><strong id="temp"></strong><b id="condition"></b></div><div id="feels"></div><p id="brief"></p></section>
 <div class="grid" id="periods"></div>
-<a class="orbit" id="orbit" href="./#v=40.69,-73.99,5.2,0,0&b=viirs"><span><b>See today's clouds from orbit</b><small>NOAA-20 satellite view over this area</small></span><span>→</span></a>
+<a class="orbit" id="orbit" href="globe.html#v=40.69,-73.99,5.2,0,0&b=viirs"><span><b>See today's clouds from orbit</b><small>NOAA-20 satellite view over this area</small></span><span>→</span></a>
 <h2>Hourly forecast</h2>
 <div id="hours"></div>
 </main>
@@ -76,7 +76,7 @@ function render(h,zone){
 }
 async function load(p){
  controller?.abort();const c=controller=new AbortController(),timer=setTimeout(()=>c.abort(),12000);
- place=p;el('place').textContent=p[2];el('orbit').href='./#v='+(+p[0]).toFixed(2)+','+(+p[1]).toFixed(2)+',5.2,0,0&b=viirs';el('reset').hidden=p===home;
+ place=p;el('place').textContent=p[2];el('orbit').href='globe.html#v='+(+p[0]).toFixed(2)+','+(+p[1]).toFixed(2)+',5.2,0,0&b=viirs';el('reset').hidden=p===home;
  el('status').textContent='Getting the forecast…';document.querySelector('main').hidden=true;
  try{
  const res=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+p[0]+'&longitude='+p[1]+'&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,relative_humidity_2m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timeformat=unixtime&forecast_days=3'+(p===home?'':'&timezone=auto'),{signal:c.signal});
