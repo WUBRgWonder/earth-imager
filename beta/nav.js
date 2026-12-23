@@ -37,12 +37,12 @@ const I={
 };
 const L=[['today','Today','./'],['globe','Explore','globe.html'],['weather','Weather','weather.html'],['sky','Sky','sky.html'],['play','Play','play.html']];
 const page=location.pathname.split('/').pop().split('.')[0];
-const cur=({index:'today','':'today',poles:'globe',nyc:'globe',space:'sky'})[page]||page;
+const cur=({discover:'play',index:'today','':'today',poles:'globe',nyc:'globe',space:'sky'})[page]||page;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const n=document.createElement('nav');n.id='appnav';n.setAttribute('aria-label','Sections');
 n.innerHTML=L.map(([k,t,h])=>`<a href="${h}"${k===cur?' class="on" aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg><span>${t}</span></a>`).join('');
 const mount=()=>{document.body.appendChild(n);document.documentElement.classList.add('has-nav')};
 if(document.body)mount();else addEventListener('DOMContentLoaded',mount);
-n.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.classList.contains('on')&&!['space','nyc','poles'].includes(page)){e.preventDefault();dispatchEvent(new Event('appnav-reselect'))}});
+n.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.classList.contains('on')&&!['space','nyc','poles','discover'].includes(page)){e.preventDefault();dispatchEvent(new Event('appnav-reselect'))}});
 window.appNav={hide(h){n.style.display=h?'none':'';document.documentElement.classList.toggle('has-nav',!h)}};
 })();
