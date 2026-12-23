@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b13"><meta name="robots" content="noindex">
+<title>Today · Earth Imager Beta</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="apollo17.jpg" as="image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--cyan:#5fd4ff;--muted:#a8b9d0;--border:#ffffff19;--card:#101925}
+body{margin:auto;background:#070b13;color:#f6f9ff;font:16px/1.4 'Space Grotesk',system-ui,sans-serif}
+main,header{width:min(1080px,92%);margin:auto}
+main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+header,.row,.tools,.actions,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:calc(12px + env(safe-area-inset-top)) 0 13px}
+.brand{letter-spacing:-.6px;font-size:19px}
+svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.65;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.brand svg{width:31px;height:31px;color:var(--cyan)}
+a,button{color:inherit;font:inherit;text-decoration:none;cursor:pointer;touch-action:manipulation}
+button,.tile,dialog{border:1px solid var(--border);background:var(--card);color:inherit}
+button,.actions a,.tools a{min-height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:6px}
+button:active,.tools a:active{opacity:.74}
+.tag,time,.label{font-weight:700;letter-spacing:1.6px;text-transform:uppercase;font-size:11px;color:var(--cyan)}
+.tag{background:#143041;border-radius:6px;padding:4px 7px;font-size:10px}
+#refresh,#close{width:44px;border-radius:50%}
+#refresh:disabled svg{animation:rotate 1.2s infinite linear}
+@keyframes rotate{to{transform:rotate(360deg)}}
+.hero{position:relative;overflow:hidden;isolation:isolate;background:#010407;border:1px solid var(--border);border-radius:25px;padding:clamp(20px,4vw,46px)}
+.hero img{position:absolute;width:clamp(345px,87%,780px);right:-9%;top:50%;transform:translateY(-50%);z-index:-2}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#080f1d 0%,#081124cc 31%,transparent 65%);z-index:-1}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(42px,6vw,70px);letter-spacing:-.06em;line-height:1.12;margin:5px 0 20px}
+h2{font-size:27px;letter-spacing:-1px}
+#temp{font-size:32px;font-weight:bold;letter-spacing:-1px}
+#detail,#place{font-size:14px;text-shadow:0 1px 4px black}
+#place{display:inline-flex;align-items:center;gap:5px}
+#place svg{width:16px;color:var(--cyan)}
+#weather{display:block;width:fit-content}
+.jump,.primary{background:var(--cyan);color:#041420;font-size:14px;font-weight:700;padding:0 16px;display:inline-flex;min-height:44px;align-items:center;border-radius:14px;gap:14px;margin-top:17px}
+.credit{background:#050a13bf;border-radius:5px;padding:2px 5px;font-size:10px;color:#bdc8d6;position:absolute;bottom:9px;right:14px;text-shadow:0 1px 3px black}
+.tools{margin:14px 0 26px;display:grid;grid-template-columns:repeat(4,1fr)}
+.tools a{background:var(--card);border:1px solid var(--border);padding:14px 0;font-size:14px;font-weight:500}
+.tools svg{color:var(--cyan)}
+#alerts summary{cursor:pointer;min-height:44px;padding:12px;color:#ffb191;font-size:14px;background:#291d20;border-radius:14px;margin-top:10px}
+#alerts a{display:flex;align-items:center;justify-content:space-between;font-size:14px;padding:13px;background:#271c1c;border-radius:13px;color:#ffab92;margin-top:8px}
+.dot{background:#ff6b4a;width:8px;height:8px;display:inline-block;box-shadow:0 0 0 5px #ff6b4a18;border-radius:50%;margin:0 5px 4px}
+small,footer,#status,#meta{color:var(--muted);font-size:13px}
+#filters{display:flex;gap:8px;overflow:auto;scrollbar-width:none;padding:12px 0}
+#filters button{flex:none;padding:0 15px;border-radius:24px;font-size:14px}
+[aria-pressed=true]{color:var(--cyan);border-color:#5fd4ff80;background:#123346}
+#feed{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tile{border-radius:19px;overflow:hidden;display:flex;flex-direction:column;text-align:left;align-items:stretch;justify-content:flex-start;padding:0;gap:0;min-width:0}
+.photo{display:block;height:150px;position:relative;overflow:hidden;background:radial-gradient(circle,#26415a,#0c1727)}
+.photo img{width:100%;height:100%;object-fit:cover}
+.photo:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,#05091299)}
+.photo:has(img):before{content:"Esri · Location view";position:absolute;right:10px;bottom:7px;font-size:11px;color:white;background:#02060ba8;padding:3px 6px;border-radius:5px;z-index:1}
+.photo .tag{position:absolute;top:12px;left:12px;background:#040b17dc;color:white;z-index:1}
+.info{display:grid;padding:15px;gap:8px;flex:1}
+.info strong{line-height:1.2;letter-spacing:-.45px;font-size:20px;overflow-wrap:anywhere}
+.info small{align-self:end}
+.info b{float:right;color:var(--cyan)}
+#more{margin:15px auto;padding:0 22px}
+footer{padding-top:18px}
+footer a,#source{color:var(--cyan);text-decoration:underline}
+dialog{width:min(480px,100%);padding:22px;border-radius:22px;max-height:85dvh;overflow:auto}
+dialog::backdrop{background:#01050ccd;backdrop-filter:blur(6px)}
+dialog h2{margin:12px 0}
+dialog p{margin:12px 0}
+.actions{margin-top:19px;flex-wrap:wrap}
+.actions>*{flex:auto;margin:0;padding:0 13px;font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:760px){
+#feed{grid-template-columns:1fr}
+.hero img{right:-39%;width:115%;max-width:540px}
+.hero:before{background:linear-gradient(90deg,#081121 0%,#091428bc 35%,transparent 86%)}
+.tools{gap:6px;margin:10px 0 22px}
+.tools a{flex-direction:column;font-size:12px;padding:10px 0}
+.photo{height:155px}
+dialog{margin:auto auto 0;border-radius:24px 24px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+#status{font-size:12px;text-align:right;max-width:56%}
+}
+@media(prefers-reduced-motion:reduce){#refresh:disabled svg{animation:none}}
+</style></head>
+<body>
+<header><strong class="brand"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-32 16 16)"/></svg>Earth Imager <span class="tag">Beta</span></strong>
+<button id="refresh" aria-label="Refresh weather and events"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/></svg></button></header>
+<main>
+<section class="hero"><img src="apollo17.jpg" alt="Earth photographed from Apollo 17" fetchpriority="high">
+<time id="date"></time><h1>Today</h1>
+<a id="weather" href="weather.html"><span id="place"><svg viewBox="0 0 24 24"><path d="M12 22S4 13 4 9a8 8 0 1 1 16 0c0 4-8 13-8 13Z"/><circle cx="12" cy="9" r="3"/></svg>Cobble Hill, NY</span>
+<div id="temp">Weather</div><div id="detail">Hourly forecast ↗︎</div></a>
+<a class="jump" href="globe.html">Explore Earth <span>→</span></a><span class="credit">NASA · Apollo 17</span></section>
+<div id="alerts"></div>
+<div class="tools">
+<a href="nyc.html"><svg viewBox="0 0 24 24"><path d="M2 21h20M4 21V9h5v12M9 21V4h6v17M12 4V1M15 21V12h5v9"/></svg>NYC Live</a>
+<a href="space.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="12" ry="3" transform="rotate(-30 12 12)"/></svg>Space</a>
+<a href="poles.html"><svg viewBox="0 0 24 24"><path d="m2 20 8-16 4 8 3-5 5 13ZM7 10l3 2 3-2"/></svg>Poles</a>
+<a href="sky.html#live"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4Z"/></svg>Streams</a>
+</div>
+<section id="live"><div class="row"><h2>Earth Live <i class="dot"></i></h2><span id="status" role="status">Checking feeds…</span></div>
+<div id="filters"></div><div id="feed"></div><button hidden id="more">Show more ↓</button>
+<footer>Location imagery © Esri and contributors. Images show the area, not the event itself.<br>Reports from NASA EONET and USGS · Forecast by <a href="https://open-meteo.com/">Open-Meteo</a> and NWS.</footer></section>
+</main>
+<dialog id="sheet"><div class="row"><span class="label" id="kind"></span><button id="close" aria-label="Close">✕</button></div>
+<h2 id="title"></h2><div id="meta"></div><p id="description"></p><a id="source" target="_blank" rel="noopener">Original report ↗︎</a>
+<div class="actions"><a id="explore" class="primary">Explore on globe →</a><button id="share">Share</button></div></dialog>
+<script src="nav.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const ny={timeZone:'America/New_York'},clock=t=>new Date(t).toLocaleTimeString('en-US',{...ny,hour:'numeric',minute:'2-digit'});
+const prefix='ei:beta:';
+function cached(k){try{return JSON.parse(localStorage.getItem(prefix+k))}catch{return null}}
+function save(k,v){try{localStorage.setItem(prefix+k,JSON.stringify(v))}catch{}}
+async function get(url){
+ const c=new AbortController(),timer=setTimeout(()=>c.abort(),11000);
+ try{const r=await fetch(url,{signal:c.signal,cache:'no-store'});if(!r.ok)throw Error();return await r.json()}finally{clearTimeout(timer)}
+}
+function weather(w){
+ $('temp').textContent=Math.round(w.temperature_2m)+'°F';
+ $('detail').textContent='Feels '+Math.round(w.apparent_temperature)+'° · '+Math.round(w.wind_speed_10m)+' mph ↗︎';
+}
+const forecast='https://api.open-meteo.com/v1/forecast?latitude=40.687&longitude=-73.996&current=temperature_2m,apparent_temperature,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph';
+const alertURL='https://api.weather.gov/alerts/active?point=40.687,-73.996';
+async function local(){
+ get(forecast).then(({current:w})=>{
+  if(!Number.isFinite(w?.temperature_2m))throw Error();
+  save('weather',{at:Date.now(),w});weather(w)
+ }).catch(()=>{$('temp').textContent='Weather';$('detail').textContent='View forecast ↗︎'});
+ try{
+  const data=await get(alertURL);
+  $('alerts').replaceChildren();
+  const group=document.createElement('details');
+  if(data.features.length>1){
+   const summary=document.createElement('summary');
+   summary.textContent=data.features.length+' NWS alerts · '+data.features[0].properties.event+' + more';
+   group.append(summary);$('alerts').append(group);
+  }
+  for(const {properties:a} of data.features){
+   const link=document.createElement('a');link.href='https://forecast.weather.gov/MapClick.php?lat=40.687&lon=-73.996';
+   link.textContent='⚠ '+a.event+' · '+new Date(a.onset||a.effective).toLocaleString('en-US',{...ny,weekday:'short',hour:'numeric',minute:'2-digit'})+' ↗︎';
+   ;(group.isConnected?group:$('alerts')).append(link)
+  }
+ }catch{$('alerts').innerHTML='<a href="https://forecast.weather.gov/MapClick.php?lat=40.687&lon=-73.996">Alerts unavailable · Check NWS ↗︎</a>'}
+}
+const feeds={
+ NASA:async()=> (await get('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30&limit=500')).events.flatMap(e=>{
+  const g=e.geometry.filter(g=>g.type==='Point'&&Date.parse(g.date)<=Date.now()).at(-1);
+  if(!g)return [];
+  return [{title:e.title,kind:e.categories[0]?.title||'Other',at:Date.parse(g.date),xy:g.coordinates,source:e.sources.find(s=>s.url.startsWith('https://'))?.url||e.link,
+   text:'NASA tracks this as an open event. The latest reported position is shown.'+(g.magnitudeValue?' Reported measurement · '+g.magnitudeValue+' '+g.magnitudeUnit:'')}]
+ }),
+ USGS:async()=> (await get('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson')).features.map(({geometry:g,properties:p})=>({
+  title:p.title,kind:'Earthquakes',at:p.time,xy:g.coordinates,source:p.url,text:'Magnitude '+p.mag+' earthquake at a depth of '+Math.round(g.coordinates[2])+' km. '+(p.felt?'USGS received '+p.felt+' felt reports.':'')
+ }))
+};
+let reports={},filter='All',limit=6,last=0,busy=false;
+function items(){
+ return Object.values(reports).flatMap(r=>r.data).filter(e=>e.at<=Date.now()&&Date.now()-e.at<(e.org==='NASA'?30:1)*86400000).sort((a,b)=>b.at-a.at)
+}
+function show(e){
+ const [lon,lat]=e.xy;
+ $('kind').textContent=e.org+' / '+e.kind;
+ $('title').textContent=e.title;
+ $('meta').textContent=new Date(e.at).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'})+' · '+lat.toFixed(2)+', '+lon.toFixed(2);
+ $('description').textContent=e.text;
+ $('source').href=e.source;
+ const target=new URL('globe.html#v='+[lat,lon,6,0,0].join(',')+'&b=esri&o=labels',location.href);
+ $('explore').href=target;
+ $('share').textContent='Share';
+ $('share').onclick=async()=>{
+  try{if(navigator.share)await navigator.share({title:e.title,text:e.title,url:target.href});
+  else{await navigator.clipboard.writeText(e.title+' '+target.href);$('share').textContent='Copied'}}
+  catch(err){if(err.name!=='AbortError')prompt('Copy globe link',target.href)}
+ };
+ $('sheet').showModal()
+}
+$('close').onclick=()=>$('sheet').close();
+$('sheet').onclick=e=>{if(e.target===$('sheet')&&e.clientY<$('sheet').getBoundingClientRect().top)$('sheet').close()};
+function card(e){
+ const [lon,lat]=e.xy,n=64;
+ const x=Math.max(0,Math.min(63,Math.floor((lon+180)/360*n))),y=Math.max(0,Math.min(63,Math.floor((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n)));
+ const b=document.createElement('button');b.className='tile';
+ b.innerHTML='<span class="photo"><img loading="lazy" decoding="async" alt=""><span class="tag"></span></span><span class="info"><strong></strong><small></small></span>';
+ const img=b.querySelector('img');
+ img.onerror=()=>{img.parentElement.style.height='60px';img.remove()};
+ img.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/6/'+y+'/'+x;
+ b.querySelector('.tag').textContent=e.kind;
+ b.querySelector('strong').textContent=e.title;
+ b.querySelector('small').textContent=e.org+' · '+new Date(e.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+ const arrow=document.createElement('b');arrow.textContent='↗︎';b.querySelector('small').append(arrow);
+ b.onclick=()=>show(e);return b
+}
+function draw(){
+ const all=items(),opts=['All',...new Set(all.map(e=>e.kind))];
+ if(!opts.includes(filter))filter='All';
+ $('filters').replaceChildren(...opts.map(name=>{
+  const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',name===filter);
+  b.onclick=()=>{filter=name;limit=6;draw();$('filters').children[opts.indexOf(name)].focus({preventScroll:true})};return b
+ }));
+ // Lead with the newest report in each category, then fill in by time.
+ const first=new Map();
+ for(const e of all)if(!first.has(e.kind))first.set(e.kind,e);
+ const list=filter==='All'?[...first.values(),...all.filter(e=>first.get(e.kind)!==e)]:all.filter(e=>e.kind===filter);
+ $('feed').replaceChildren(...list.slice(0,limit).map(card));
+ $('more').hidden=list.length<=limit;
+ if(!list.length)$('feed').textContent=busy?'Getting reports…':'No recent reports available. Tap refresh to retry.';
+}
+$('more').onclick=()=>{limit+=6;draw()};
+async function refresh(){
+ if(busy)return;
+ busy=true;last=Date.now();$('refresh').disabled=true;
+ $('date').textContent=new Date().toLocaleDateString('en-US',{...ny,weekday:'long',month:'short',day:'numeric'});
+ local();
+ const issues=[];
+ $('status').textContent=items().length?'Updating saved reports…':'Checking feeds…';
+ await Promise.all(Object.entries(feeds).map(async([org,read])=>{
+  try{
+   const data=(await read()).filter(e=>e.xy.slice(0,2).every(Number.isFinite)&&/^https:\/\//.test(e.source)).map(e=>({...e,org}));
+   reports[org]={data,at:Date.now()};save(org,reports[org]);
+   if(!$('feed').children.length)draw()
+  }catch{issues.push(org+(reports[org]?' saved '+new Date(reports[org].at).toLocaleDateString():' offline'))}
+ }));
+ busy=false;$('refresh').disabled=false;
+ $('status').textContent=issues.join(' · ')||'Checked '+clock(Date.now());draw()
+}
+for(const k in feeds){const r=cached(k);if(r&&Date.now()-r.at<86400000)reports[k]=r}
+const w=cached('weather');if(w&&Date.now()-w.at<900000)weather(w.w);
+refresh();draw();
+$('refresh').onclick=refresh;
+addEventListener('appnav-reselect',()=>window.scrollTo(0,0));
+function resume(){if(!document.hidden&&Date.now()-last>600000)refresh()}
+document.addEventListener('visibilitychange',resume);setInterval(resume,600000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
