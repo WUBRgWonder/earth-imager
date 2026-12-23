@@ -81,6 +81,7 @@ dialog{margin:auto auto 0;border-radius:24px 24px 0 0;padding-bottom:calc(22px +
 #status{font-size:12px;text-align:right;max-width:56%}
 }
 @media(prefers-reduced-motion:reduce){#refresh:disabled svg{animation:none}}
+.daily{display:flex;gap:9px;margin:-10px 0 22px}.daily a{flex:1;display:grid;background:linear-gradient(115deg,#123348,#0d1a29);border:1px solid #255065;border-radius:15px;padding:12px 13px;gap:4px;font-weight:700}.daily a+a{background:linear-gradient(115deg,#30232a,#171827);border-color:#463037}.daily small{font-size:12px;color:var(--cyan)}.daily a+a small{color:#ffab92}
 </style></head>
 <body>
 <header><strong class="brand"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-32 16 16)"/></svg>Earth Imager <span class="tag">Beta</span></strong>
@@ -98,6 +99,7 @@ dialog{margin:auto auto 0;border-radius:24px 24px 0 0;padding-bottom:calc(22px +
 <a href="poles.html"><svg viewBox="0 0 24 24"><path d="m2 20 8-16 4 8 3-5 5 13ZM7 10l3 2 3-2"/></svg>Poles</a>
 <a href="sky.html#live"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4Z"/></svg>Streams</a>
 </div>
+<div class="daily"><a href="discover.html"><span>Daily Three</span><small id="challenge">Guess 3 places ↗︎</small></a><a href="discover.html#passport"><span>Earth Passport</span><small id="stamps">View places ↗︎</small></a></div>
 <section id="live"><div class="row"><h2>Earth Live <i class="dot"></i></h2><span id="status" role="status">Checking feeds…</span></div>
 <div id="filters"></div><div id="feed"></div><button hidden id="more">Show more ↓</button>
 <footer>Location imagery © Esri and contributors. Images show the area, not the event itself.<br>Reports from NASA EONET and USGS · Forecast by <a href="https://open-meteo.com/">Open-Meteo</a> and NWS.</footer></section>
@@ -226,6 +228,19 @@ async function refresh(){
 }
 for(const k in feeds){const r=cached(k);if(r&&Date.now()-r.at<86400000)reports[k]=r}
 const w=cached('weather');if(w&&Date.now()-w.at<900000)weather(w.w);
+function summary(){
+ const d=new Date(),key=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
+ try{
+  const scores=JSON.parse(localStorage.getItem('ei:beta:three')||'{}');
+  const done=scores[key]?.length===3;
+  let i=done?key:key-1,days=0;
+  while(scores[i--]?.length===3)days++;
+  $('challenge').textContent=(done?scores[key].filter(Boolean).length+'/3 correct':scores[key]?'Resume':'Play')+(days?' · '+days+' day streak':' · Guess 3 places')+' ↗︎';
+  const count=JSON.parse(localStorage.getItem('ei-visited')||'[]').length;
+  $('stamps').textContent=count+' explored ↗︎';
+ }catch{}
+}
+addEventListener('pageshow',summary);
 refresh();draw();
 $('refresh').onclick=refresh;
 addEventListener('appnav-reselect',()=>window.scrollTo(0,0));

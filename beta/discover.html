@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b13"><meta name="robots" content="noindex">
+<title>Daily Three · Earth Imager Beta</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:auto;width:min(92%,620px);padding:calc(14px + env(safe-area-inset-top)) 0 calc(110px + env(safe-area-inset-bottom));background:#070b13;color:#f5f8ff;font:16px/1.4 'Space Grotesk',system-ui,sans-serif}
+button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}
+button,main a,header a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;background:#101b2b;border:1px solid #26364c;border-radius:14px;padding:10px 13px;font-weight:500}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:9px}
+header a{font-size:14px;border-radius:24px}
+header a[aria-current],.active{color:#5fd4ff;background:#123346;border-color:#326580}
+header span{font-size:11px;letter-spacing:2px;color:#ff9075;font-weight:700}
+h1{margin:6px 0;font-size:clamp(30px,6vw,40px);letter-spacing:-1.4px;line-height:1.1}
+h2{font-size:21px;margin:15px 0 9px}
+p{margin:8px 0 14px;color:#becde3}
+small,#note{color:#a8b9d0;font-size:13px}
+.kicker{margin:21px 0 8px;font-size:12px;letter-spacing:1.5px;color:#5fd4ff;font-weight:bold;text-transform:uppercase}
+.photo{position:relative;overflow:hidden;background:#111c2b;aspect-ratio:1.58;border-radius:20px;margin:16px 0 10px;isolation:isolate}
+.photo img{position:absolute;width:100%;height:auto;z-index:-1}
+.photo small{position:absolute;bottom:7px;right:8px;background:#02060bc9;padding:3px 7px;border-radius:6px;color:white;font-size:10px}
+.loading{position:absolute;inset:0;background:#101c2b;display:grid;place-items:center;color:#bad1ed}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+.grid button{font-size:15px;text-align:left;min-height:62px;justify-content:flex-start}
+.grid b{color:#5fd4ff;font-size:12px}
+button:disabled{opacity:.6;cursor:wait}
+.primary,.row .primary{background:#5fd4ff;color:#071423;font-weight:bold;border-color:transparent}
+.row>*{flex:1;text-align:center;font-size:14px}
+.pill{color:#5fd4ff;font-weight:bold}
+.miss{color:#ff9075}
+.place{display:flex;justify-content:space-between;margin:9px 0;text-align:left;min-height:60px}
+.place span{flex:1}.place small{display:block;font-weight:400;margin-top:2px}
+.stats{display:flex;gap:12px;margin:18px 0}.stats div{flex:1;border-radius:16px;background:#111d2f;padding:13px}.stats b{display:block;font-size:24px}
+progress{width:100%;accent-color:#5fd4ff;height:10px}
+[hidden]{display:none!important}
+</style></head>
+<body>
+<header><a id="daily" href="discover.html">Daily Three</a><a id="book" href="#passport">Earth Passport</a><span>BETA</span></header>
+<main id="stage" aria-live="polite"></main><p id="note" role="status"></p>
+<script src="places.js"></script><script src="nav.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),stage=$('stage'),key='ei:beta:three';
+function read(k,fallback){try{return JSON.parse(localStorage.getItem(k))??fallback}catch{return fallback}}
+const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000;
+const requested=Number(new URLSearchParams(location.search).get('day'));
+const day=Number.isInteger(requested)&&requested>=20000&&requested<=today+1?requested:today;
+const date=d=>new Date(d*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+const ids=SPOTS.map((_,i)=>i);
+function rounds(d){
+ let state=d;
+ const pool=ids.slice(0,44);
+ for(let i=pool.length-1;i>0;i--){
+  state=(Math.imul(1664525,state)+1013904223)>>>0;
+  const j=Math.floor(state/4294967296*(i+1));
+  [pool[i],pool[j]]=[pool[j],pool[i]]
+ }
+ return [0,1,2].map((i)=>({answer:pool[i],choices:pool.slice(3+3*i,6+3*i).concat(pool[i]).sort((a,b)=>a-b)}))
+}
+const set=rounds(day),history=read(key,{}),marks=history[day]||[];
+let index=marks.length,reveal=false,mode='Visited';
+function streak(){let i=history[today]?.length===3?today:today-1,n=0;while(history[i--]?.length===3)n++;return n}
+function place(id,caption){
+ const a=document.createElement('a'),label=document.createElement('span'),sub=document.createElement('small');
+ a.className='place';a.href='globe.html#spot='+id;
+ label.textContent=SPOTS[id][0];sub.textContent=caption;label.append(sub);a.append(label,'↗︎');stage.append(a)
+}
+function passport(){
+ const visited=new Set(read('ei-visited',[])),saved=new Set(read('ei-saved',[]));
+ const completed=Object.keys(history).filter(d=>history[d].length===3).sort((a,b)=>b-a);
+ const solved=new Set(completed.flatMap(d=>rounds(+d).filter((q,i)=>history[d][i]).map(q=>q.answer)));
+ const groups={Visited:visited,Saved:saved,Identified:new Set([...solved].map(i=>SPOTS[i][0]))};
+ const count=ids.filter(i=>visited.has(SPOTS[i][0])).length;
+ stage.innerHTML='<div class="kicker">Your discoveries</div><h1>Earth Passport</h1><div class="stats"><div><b>'+count+'/'+ids.length+'</b><small>Explored</small></div><div><b>'+streak()+'</b><small>Day streak</small></div><div><b>'+completed.length+'</b><small>Sets done</small></div></div><progress aria-label="Explored places" max="'+ids.length+'" value="'+count+'"></progress><p>Visit a place on the globe to collect it. Finish a Daily Three each day to keep your streak.</p><a class="primary" id="random">Surprise me →</a><h2>My places</h2><div class="row" id="modes"></div>';
+ const fresh=ids.filter(i=>!visited.has(SPOTS[i][0])),pool=fresh.length?fresh:ids;
+ $('random').href='globe.html#spot='+pool[Math.floor(Math.random()*pool.length)];
+ for(const k of Object.keys(groups)){
+  const b=document.createElement('button');b.textContent=k;b.className=mode===k?'active':'';b.setAttribute('aria-pressed',mode===k);
+  b.onclick=()=>{mode=k;passport()};$('modes').append(b)
+ }
+ const list=ids.filter(i=>groups[mode].has(SPOTS[i][0]));
+ if(!list.length)stage.insertAdjacentHTML('beforeend','<p>'+({Visited:'Try Surprise me to make your first visit.',Saved:'Open a discovery on the globe and tap Save.',Identified:'Correct guesses appear here after you finish a set.'})[mode]+'</p>');
+ for(const i of list)place(i,SPOTS[i][1]);
+ if(completed.length){
+  stage.insertAdjacentHTML('beforeend','<h2>Recent scores</h2>');
+  for(const d of completed.slice(0,7)){
+   const link=document.createElement('a');
+   link.className='place';link.href='discover.html?day='+d;
+   link.textContent=date(+d)+' · '+history[d].filter(Boolean).length+'/3  →';
+   stage.append(link)
+  }
+ }
+ $('note').textContent='Progress is stored in this browser on this device.'
+}
+function photo(s){
+ const box=$('photo'),msg=$('loading'),z=Math.min(18,Math.round(s[4])+1),n=2**z;
+ const x=(s[3]+180)/360*n,y=(1-Math.asinh(Math.tan(s[2]*Math.PI/180))/Math.PI)/2*n;
+ let tasks=[];
+ for(let i=Math.floor(x-.5);i<=Math.floor(x+.5);i++)for(let j=Math.floor(y-.32);j<=Math.floor(y+.32);j++){
+  const img=new Image();img.alt='';img.style.left=(i-x+.5)*100+'%';img.style.top=((j-y)*1.58+.5)*100+'%';
+  img.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+j+'/'+i;
+  box.append(img);tasks.push(img.decode())
+ }
+ const timeout=setTimeout(()=>{msg.innerHTML='<button>Image taking too long? Retry</button>';msg.firstChild.onclick=render},12000);
+ Promise.all(tasks).then(()=>{
+  msg.remove();box.parentElement?.querySelectorAll('.grid button').forEach(b=>b.disabled=false)
+ }).catch(()=>{msg.innerHTML='<button>Image unavailable · Retry</button>';msg.firstChild.onclick=render}).finally(()=>clearTimeout(timeout))
+}
+function finish(){
+ const score=marks.filter(Boolean).length;
+ stage.innerHTML='<div class="kicker">Daily Three · '+date(day)+'</div><h1>'+score+' of 3 correct</h1><p>'+ (score===3?'Perfect round. ': '')+streak()+' day streak · New set at local midnight</p><div class="row"><button class="primary" id="send">Challenge a friend</button><a href="#passport">Passport →</a></div><h2>Your three places</h2>';
+ set.forEach(({answer},i)=>place(answer,(marks[i]?'✓ Correct · ':'Missed · ')+SPOTS[answer][5]));
+ if(day!==today)stage.insertAdjacentHTML('beforeend','<a href="discover.html">Play today’s set →</a>');
+ $('send').onclick=async()=>{
+  const url=new URL('discover.html?day='+day,location.href).href;
+  const text='Daily Three · '+date(day)+'\n'+marks.map(m=>m?'🟦':'⬛').join('')+' '+score+'/3\nCan you identify these same three places from orbit?';
+  try{if(navigator.share)await navigator.share({title:'Daily Three',text,url});else{await navigator.clipboard.writeText(text+'\n'+url);$('send').textContent='Copied!'}}
+  catch(e){if(e.name!=='AbortError')prompt('Copy your challenge',text+'\n'+url)}
+ }
+}
+function render(){
+ const book=location.hash==='#passport';
+ $('daily').toggleAttribute('aria-current',!book);$('book').toggleAttribute('aria-current',book);
+ $('note').textContent='';window.scrollTo(0,0);
+ if(book)return passport();
+ if(index>=3)return finish();
+ const {answer,choices}=set[index],s=SPOTS[answer];
+ stage.innerHTML='<div class="kicker">'+date(day)+' · '+(index+1)+' / 3</div><h1 id="question">Where is this?</h1><div id="photo" class="photo"><small>Imagery © Esri &amp; contributors</small><div class="loading" id="loading">Loading satellite view…</div></div><div id="answers" class="grid"></div>';
+ function explain(){
+  $('question').textContent=s[0];
+  $('answers').className='';
+  $('answers').innerHTML='<strong class="'+(marks[index]?'pill':'miss')+'">'+(marks[index]?'Correct':'Missed')+' · '+s[1]+'</strong><p id="fact"></p><div class="row"><a href="globe.html#spot='+answer+'">Explore ↗︎</a><button class="primary" id="advance">'+(index===2?'See score':'Next place')+' →</button></div>';
+  $('fact').textContent=s[5];$('advance').onclick=()=>{reveal=false;index++;render()}
+ }
+ if(!reveal)$('note').textContent='Choose one place. Finish all three to challenge a friend.';
+ if(reveal)explain();
+ else choices.forEach((id,i)=>{
+  const b=document.createElement('button');b.disabled=true;b.innerHTML='<b>'+'ABCD'[i]+'</b>';b.append(SPOTS[id][0]);
+  b.onclick=()=>{
+   $('note').textContent='';marks.push(id===answer);history[day]=marks;
+   try{localStorage.setItem(key,JSON.stringify({...read(key,{}),[day]:marks}))}catch{$('note').textContent='Storage unavailable. Results will only last this session.'}
+   reveal=true;explain()
+  };$('answers').append(b)
+ });
+ photo(s)
+}
+addEventListener('hashchange',render);
+addEventListener('pageshow',e=>{if(e.persisted&&location.hash==='#passport')passport()});
+render();
+})();
+</script></body></html>
