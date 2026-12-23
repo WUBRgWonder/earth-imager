@@ -38,7 +38,7 @@ input,select{font-size:16px;width:100%}#results button,.choice{width:100%;justif
 @media(min-width:740px){header{max-width:920px;margin:auto}dialog{margin:auto}.deck{bottom:calc(20px + var(--navd,0px))}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}}
 @media(max-height:500px){.deck{width:340px;left:10px;transform:none;padding:8px}#readout{left:auto;right:12px;transform:none}}
 </style></head><body>
-<header><button id="finder">Sky finder</button><button id="watch">Live sky</button></header>
+<header><button id="finder">Sky finder</button><button id="watch">Watch Live</button></header>
 <section id="viewer">
 <canvas id="chart" aria-label="Sky chart. Drag to look around or use Find to select a star or planet."></canvas>
 <div id="readout"><span id="bearing"></span><br><span id="stamp"></span><strong id="target"></strong></div>
@@ -84,7 +84,7 @@ function mode(){
  else{$('player').removeAttribute('src');if(!booted)boot();else{resize();refresh()}}
 }
 $('east').onclick=()=>tune('east');$('west').onclick=()=>tune('west');
-$('finder').onclick=()=>location.hash='finder';$('watch').onclick=()=>location.hash='live';
+$('finder').onclick=()=>location.hash='finder';$('watch').onclick=()=>location.href='watch.html#east';
 window.onhashchange=mode;
 function localTime(){$('hawaii').textContent=new Date().toLocaleTimeString('en-US',{timeZone:'Pacific/Honolulu',hour:'numeric',minute:'2-digit'})+' HST'}
 localTime();setInterval(localTime,30000);
