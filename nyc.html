@@ -68,8 +68,8 @@ input[type=range]{flex:1;accent-color:var(--acc)}
       <div class="fact"><b>Where to look</b><span>Find Long Island poking east into the Atlantic. NYC sits where it meets the coast, at the mouth of the Hudson.</span></div>
       <div class="fact"><b>Day and night</b><span>GeoColor shows true color in daylight and switches to city lights after dark, so you can watch the Northeast light up at dusk.</span></div>
       <div class="links">
-        <a href="./#v=40.7128,-74.0060,12.6,28,55&b=esri&t=1"><b>NYC in 3D</b><small>High-res satellite on the globe</small></a>
-        <a href="./#v=40.73,-73.95,7.5,0,0&b=viirs"><b>NYC from orbit today</b><small>NOAA-20 daily image</small></a>
+        <a href="globe.html#v=40.7128,-74.0060,12.6,28,55&b=esri&t=1"><b>NYC in 3D</b><small>High-res satellite on the globe</small></a>
+        <a href="globe.html#v=40.73,-73.95,7.5,0,0&b=viirs"><b>NYC from orbit today</b><small>NOAA-20 daily image</small></a>
       </div>
     </div>
   </div>
@@ -155,7 +155,7 @@ drawChips();drawCams();
 let vi=-1,vt=null;
 const order=()=>CAMS.map((c,i)=>i).filter(i=>grp==='All'||CAMS[i][0]===grp);
 function open(i){vi=i;const c=CAMS[i];$('vN').innerHTML=`${c[1]}<small>${c[0]} · live, refreshing every 2 seconds</small>`;$('vImg').src=url(c[2]);
-  $('vG').href=`./#v=${c[3]},${c[4]},17.3,0,55&b=esri&t=1`;$('view').classList.add('on');clearInterval(vt);
+  $('vG').href=`globe.html#v=${c[3]},${c[4]},17.3,0,55&b=esri&t=1`;$('view').classList.add('on');clearInterval(vt);
   vt=setInterval(()=>{const n=new Image();n.onload=()=>{$('vImg').src=n.src};n.src=url(CAMS[vi][2])},2000)}
 function close(){$('view').classList.remove('on');clearInterval(vt)}
 function step(d){const o=order(),k=o.indexOf(vi);open(o[(k+d+o.length)%o.length])}

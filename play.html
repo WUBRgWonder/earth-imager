@@ -587,7 +587,7 @@ function woeReveal(){
   W.hist.push({p,g:W.guess.slice()});
   $('rC').textContent=p[4];$('rT').textContent=p[0];$('rD').textContent=p[5];
   $('rRes').innerHTML=W.guess.map((g,i)=>`<div style="--c:${PC[i]}"><span>${esc(W.names[i])} · ${g.first!=null?dist(g.first)+' → ':''}${dist(g.km)}</span><b>+${fmtK(g.pts)}</b></div><div class="bar" style="--c:${PC[i]};padding:0;background:rgba(255,255,255,.1)"><i style="width:${g.pts/50}%"></i></div>`).join('');
-  $('explore').href='./#v='+[p[1],p[2],p[3],0,0].join(',')+'&b=esri';$('rNext').textContent=W.round<W.n-1?'Next round':'See results';$('hintBar').innerHTML='';
+  $('explore').href='globe.html#v='+[p[1],p[2],p[3],0,0].join(',')+'&b=esri';$('rNext').textContent=W.round<W.n-1?'Next round':'See results';$('hintBar').innerHTML='';
   $('reveal').classList.add('on');
   if(W.custom)resolveFriendSpot(p,W);
   $('wScore').innerHTML=W.names.map((nm,i)=>`<span style="color:${PC[i]}">${esc(nm)}</span> <b>${fmtK(W.score[i])}</b>`).join(' · ');
@@ -768,7 +768,7 @@ function orbitHint(){
 function traEnd(){
   const a=T.ans,won=T.g.some(g=>g.km===0);$('tIn').disabled=true;$('tGo').disabled=true;
   $('dS').textContent=won?`Solved in ${T.g.length}/6`:'Out of guesses';$('dT').textContent=a.n;$('tDone').classList.add('on');
-  $('dGlobe').href=`./#v=${a.lat.toFixed(3)},${a.lon.toFixed(3)},4.5,0,0&b=esri&o=labels`;
+  $('dGlobe').href=`globe.html#v=${a.lat.toFixed(3)},${a.lon.toFixed(3)},4.5,0,0&b=esri&o=labels`;
   if(!fmap){fmap=new maplibregl.Map({container:'fmap',style:style(false,true),center:[a.lon,a.lat],zoom:1.5,attributionControl:{compact:true}});fmap.on('load',()=>outline(a))}
   else outline(a);
   if(T.daily&&!T.counted){T.counted=1;const s=st('tra-stats')||{played:0,won:0,streak:0,last:null};
@@ -810,7 +810,7 @@ const GM={woe:{n:'Where on Earth?',r:'Five satellite views. Drop a pin as close 
  tra:{n:'Tradle from Orbit',r:'Guess the country from what it exports. Six tries. Two misses unlock a view from orbit.',d:"Play today's country",i:1},
  bl:{n:'Landmark Blitz',r:'Ten landmarks from above, 15 seconds each. Name it before the view zooms out.',d:"Play today's blitz",i:2},
  cam:{n:'NYC Cam Guess',r:'A live NYC traffic camera, right now. Pin where in the city it is.',d:"Play today's cams",i:3}};
-const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
+const buzz=()=>{try{navigator.userActivation?.hasBeenActive&&navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 function dayStat(g){const s=st(g+'-stats');if(!s)return{s:null,done:false};
   if(g==='tra')return{s,done:!!(s.days&&s.days.includes(today))};
   return{s,done:!!(s.daily&&s.daily[today]!=null)}}
